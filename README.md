@@ -36,20 +36,25 @@ les-trace-lab/
 │   ├── simulator.py   # 每层缓存/预取近似仿真
 │   └── cli.py         # summary / simulate / sweep
 ├── data/real/         # 真实 MiniCPM5 trace、运行日志、策略 CSV 与说明
-├── data/calibration/  # 4 组实机计数器校准 trace 与运行日志
+├── data/calibration/  # 6 组实机计数器校准 trace 与运行日志
+├── data/speed/        # 本机 CPU 端到端速度探索性复测日志（9 次运行）
 ├── scripts/
 │   ├── run_real_trace.sh    # 真实 trace 采集命令（模型需自备）
 │   ├── run_calibration.sh   # 实机计数器校准采集命令
 │   ├── real_report.py       # 4 条真实 trace 聚合报告
 │   ├── calibration_report.py # 运行时 vs 离线仿真对齐报告
-│   └── budget_sweep.py      # 固定总内存 B 的策略帕累托扫描
+│   ├── budget_sweep.py      # 固定总内存 B 的策略帕累托扫描
+│   └── speed_report.py      # 本机 CPU 端到端 Generation t/s 复测汇总
 ├── reports/
 │   ├── real_trace_results.md
 │   ├── real_trace_results.json
 │   ├── runtime_calibration.md
 │   ├── runtime_calibration.json
 │   ├── budget24_pareto.md
-│   └── budget24_pareto.json
+│   ├── budget24_pareto.json
+│   ├── end_to_end_speed.md
+│   └── end_to_end_speed.json
+├── studio/           # 魔搭创空间静态交互页（index.html 与构建脚本）
 ├── tests/test_les_trace_lab.py
 ├── examples/demo_sweep.log   # 合成演示 trace，非真实模型结果
 └── README.md
@@ -149,6 +154,21 @@ python3 scripts/real_report.py \
 
 短跑实机结论与离线结果一致：同总内存 24 下，c=24 纯缓存 total=13,259；预取全部 `K=8` 的 total=14,027（+5.8%）但阻断 miss 降到 9,202（-30.6%）；把 `read_n` 降到 2/4 后 total 为 13,770（+3.9%）/14,003（+5.6%），阻断 miss 为 11,004（-17.0%）/10,012（-24.5%）。完整数据在 `data/calibration/`，报告由 `scripts/calibration_report.py` 生成。
 
+
+### 端到端生成速度探索性复测（本机 CPU，非端侧设备，2026-12-29）
+
+为了确认离线读取次数改善是否能落到端到端速度，在同一台 Linux 主机上按 `b24` → `u16k8` → `p16k8` → `u16r2` → `u16r4` 顺序复测（4 线程 CPU、同一提示、`-n 80`、`--seed 1 --temp 0`、`--moe-slot-bank 32`，无并发重负载）；b24/u16k8 各 3 次，其余各 1 次：
+
+| 配置 | 次数 | Generation t/s（各次） | 均值 | 相对 b24 |
+|---|---:|---|---:|---:|
+| 无预取 c=24（同总内存基线） | 3 | 7.0, 6.9, 6.8 | 6.90 | — |
+| 统一窗口 c=16 K=8 read_n=8 | 3 | 6.1, 6.4, 6.1 | 6.20 | -10.1% |
+| 分区暂存 c=16 K=8 read_n=8 | 1 | 6.3 | 6.30 | -8.7% |
+| 统一窗口 c=16 K=8 read_n=2 | 1 | 6.4 | 6.40 | -7.2% |
+| 统一窗口 c=16 K=8 read_n=4 | 1 | 6.2 | 6.20 | -10.1% |
+
+**结论**：在这台 CPU 主机上，减少离线 `demand_reads` 没有转成端到端加速——b24 三次 6.8–7.0 t/s 高于统一预取三次 6.1–6.4 t/s（均值低约 10%）。很可能是预取额外 I/O、同步与线程竞争抵消了 demand 阻塞减少。它只说明“离线读取次数”与“端到端速度”不能直接画等号，不是端侧设备 benchmark；完整日志在 `data/speed/`，报告由 `scripts/speed_report.py` 生成到 `reports/end_to_end_speed.{md,json}`。
+
 ## 合成示例的实测输出（只验证工具，不代表真实模型）
 
 `examples/demo_sweep.log` 是 4 层、6 个 decode 步、24 条 decode 记录、4 条 prefill 记录的合成 trace，预测故意做得很差：
@@ -203,12 +223,12 @@ unified c=2 K=2: unique_used=48, demand_reads=12, cache_hits=35,
 - `prefetch_waste` 只按当前层当前步是否立刻用到统计，没跟踪统一窗口里跨 token 复用的收益。
 - 已跑通真实模型 trace（4+1 条），但只有 4 个提示、各 159 步，属于小样本 smoke 级证据，不足以代表全部任务分布。
 - 已按 GGUF 元数据核对 `bytes_per_expert = 1,351,680 B`；尚未对文件做哈希写入文档。
-- 实机运行仍只是 trace 采集和计数校准（4 线程 CPU 约 5.8–6.8 token/s，`--moe-slot-bank 32` 共享 bank）；已在 6 组配置 × 79 步上把 `miss + pfread` 对齐到 ≤2.2%，但还没做端侧延迟/带宽实测，也没验证更多提示和更长序列。
+- 实机运行仍只是 trace 采集、计数校准与本机 CPU 探索性速度复测（4 线程 CPU 约 6.2–7.0 token/s，`--moe-slot-bank 32` 共享 bank）；已在 6 组配置 × 79 步上把 `miss + pfread` 对齐到 ≤2.2%，但还没做端侧延迟/带宽实测，也没验证更多提示和更长序列。
 - 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。
 - 已发布公开 GitHub 仓库、魔搭社区文章与在线创空间 Demo并互相挂链；尚未制作视频或最终赛题提交记录。
 
 ## 下一步
 
 1. 在更多提示、更长生成（n=160/320）和多个 n 值上复验统一/分区计数对齐；补充 `B=16/20/28/32` 的预算扫描、按层自适应配额与 read_n 自适应策略。
-2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
+2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；在当前 CPU 探索性复测中预取未获端到端加速，需在端侧核实原因并调参；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
 3. 整理最终交付物：有效代码、测试、数据/模型出处、复现脚本、实验结果与 README，并完成赛题最终提交。

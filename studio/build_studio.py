@@ -18,6 +18,7 @@ def main() -> None:
         "__BUDGET__": load("reports/budget24_pareto.json"),
         "__CAL__": load("reports/runtime_calibration.json"),
         "__REAL__": load("reports/real_trace_results.json"),
+        "__SPEED__": load("reports/end_to_end_speed.json"),
     }
     html = template
     for token, data in replacements.items():

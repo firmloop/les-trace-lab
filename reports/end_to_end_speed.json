@@ -1,0 +1,148 @@
+{
+  "conditions": {
+    "device": "VM CPU host (Linux, 4 threads, -t 4), not an edge device",
+    "command": "llama-cli -m MiniCPM5-15B-A2.5B-Q3_gud-LCO.gguf -p <同一中文提示> -n 80 -c 1024 -b 256 -t 4 --seed 1 --temp 0 --moe-slot-bank 32 -st --simple-io --no-warmup",
+    "runs": "顺序运行，无并发重负载；b24 / u16k8 各 3 次，其余各 1 次",
+    "note": "单机探索性复测，不是端侧延迟/带宽实测；生成速度来自 llama-cli 的 Generation t/s 汇总行"
+  },
+  "rows": [
+    {
+      "config": "b24",
+      "run": "b24_r1.run.log",
+      "prompt_tps": 11.3,
+      "generation_tps": 7.0,
+      "final_miss": 21036,
+      "final_pread_ms": 13261
+    },
+    {
+      "config": "b24",
+      "run": "b24_r2.run.log",
+      "prompt_tps": 10.6,
+      "generation_tps": 6.9,
+      "final_miss": 21036,
+      "final_pread_ms": 14232
+    },
+    {
+      "config": "b24",
+      "run": "b24_r3.run.log",
+      "prompt_tps": 11.3,
+      "generation_tps": 6.8,
+      "final_miss": 21036,
+      "final_pread_ms": 13129
+    },
+    {
+      "config": "p16k8",
+      "run": "p16k8_r1.run.log",
+      "prompt_tps": 8.9,
+      "generation_tps": 6.3,
+      "final_miss": 22744,
+      "final_pread_ms": 13845
+    },
+    {
+      "config": "u16k8",
+      "run": "u16k8_r1.run.log",
+      "prompt_tps": 10.5,
+      "generation_tps": 6.1,
+      "final_miss": 22675,
+      "final_pread_ms": 13123
+    },
+    {
+      "config": "u16k8",
+      "run": "u16k8_r2.run.log",
+      "prompt_tps": 8.8,
+      "generation_tps": 6.4,
+      "final_miss": 22676,
+      "final_pread_ms": 13296
+    },
+    {
+      "config": "u16k8",
+      "run": "u16k8_r3.run.log",
+      "prompt_tps": 9.0,
+      "generation_tps": 6.1,
+      "final_miss": 22678,
+      "final_pread_ms": 13093
+    },
+    {
+      "config": "u16r2",
+      "run": "u16r2_r1.run.log",
+      "prompt_tps": 10.8,
+      "generation_tps": 6.4,
+      "final_miss": 22401,
+      "final_pread_ms": 12338
+    },
+    {
+      "config": "u16r4",
+      "run": "u16r4_r1.run.log",
+      "prompt_tps": 9.6,
+      "generation_tps": 6.2,
+      "final_miss": 22597,
+      "final_pread_ms": 12185
+    }
+  ],
+  "summary": [
+    {
+      "config": "b24",
+      "label": "无预取 · c=24（同总内存基线）",
+      "runs": [
+        7.0,
+        6.9,
+        6.8
+      ],
+      "n": 3,
+      "mean_generation_tps": 6.9,
+      "min_generation_tps": 6.8,
+      "max_generation_tps": 7.0,
+      "delta_vs_b24_pct": 0.0
+    },
+    {
+      "config": "u16k8",
+      "label": "统一窗口 · c=16 K=8 · read_n=8",
+      "runs": [
+        6.1,
+        6.4,
+        6.1
+      ],
+      "n": 3,
+      "mean_generation_tps": 6.2,
+      "min_generation_tps": 6.1,
+      "max_generation_tps": 6.4,
+      "delta_vs_b24_pct": -10.1
+    },
+    {
+      "config": "p16k8",
+      "label": "分区暂存 · c=16 K=8 · read_n=8",
+      "runs": [
+        6.3
+      ],
+      "n": 1,
+      "mean_generation_tps": 6.3,
+      "min_generation_tps": 6.3,
+      "max_generation_tps": 6.3,
+      "delta_vs_b24_pct": -8.7
+    },
+    {
+      "config": "u16r2",
+      "label": "统一窗口 · c=16 K=8 · read_n=2",
+      "runs": [
+        6.4
+      ],
+      "n": 1,
+      "mean_generation_tps": 6.4,
+      "min_generation_tps": 6.4,
+      "max_generation_tps": 6.4,
+      "delta_vs_b24_pct": -7.2
+    },
+    {
+      "config": "u16r4",
+      "label": "统一窗口 · c=16 K=8 · read_n=4",
+      "runs": [
+        6.2
+      ],
+      "n": 1,
+      "mean_generation_tps": 6.2,
+      "min_generation_tps": 6.2,
+      "max_generation_tps": 6.2,
+      "delta_vs_b24_pct": -10.1
+    }
+  ]
+}

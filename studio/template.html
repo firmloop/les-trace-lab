@@ -267,6 +267,20 @@
     <p class="hint">口径：离线仿真 <code>seed_from_prefill=False</code>；运行时 <code>total = miss + pfread</code>（miss 即阻塞 demand 读取）；日志取自同一短提示，不包含端侧真实 pread 延迟。</p>
   </section>
 
+  <section id="speed">
+    <h2>端到端速度复测：离线读取 ≠ 端到端加速</h2>
+    <p class="section-sub">为了确认离线读取次数改善能否落到端到端速度，在同一台 Linux CPU 主机（4 线程、同一提示、<code>-n 80</code>、<code>--seed 1 --temp 0</code>）顺序复测。这不是端侧设备 benchmark；b24 与 u16k8 各 3 次，其余各 1 次。</p>
+    <div class="panel table-scroll">
+      <table id="speedTable">
+        <thead><tr><th>配置</th><th>次数</th><th>Generation t/s（各次）</th><th>均值</th><th>相对 b24</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <b>结果：</b>纯缓存 b24 三次为 6.8–7.0 t/s，统一预取 u16k8 三次为 6.1–6.4 t/s（均值低约 10%）。减少离线 <code>demand_reads</code> 并没有自动变成端到端加速；预取额外 I/O、同步与线程竞争可能抵消收益。需要端侧延迟/带宽实测与进一步调度优化。
+    </div>
+  </section>
+
   <section id="traces">
     <h2>4 条真实训练预测头 trace 的公平对比</h2>
     <p class="section-sub">636 个 decode 步、17,172 条层记录；加权预测 recall 0.4916、precision 0.9832。下表的“同容量基线”严格按总内存对齐：<code>c=16, K=8</code> 对比 <code>c=24</code>；<code>c=24, K=4</code> 对比 <code>c=28</code>。</p>
@@ -333,6 +347,7 @@
 const BUDGET = __BUDGET__;
 const CAL = __CAL__;
 const REAL = __REAL__;
+const SPEED = __SPEED__;
 
 const BASE = BUDGET.baseline;
 let ui = { mode: 'unified', rn: 1, c: 16 };
@@ -506,10 +521,20 @@ document.getElementById('cSlider').addEventListener('input', (e) => {
   setPolicy(ui.mode, ui.rn, Number(e.target.value));
 });
 
+function fillSpeedTable() {
+  const tbody = document.querySelector('#speedTable tbody');
+  tbody.innerHTML = SPEED.summary.map(x => {
+    const vals = x.runs.map(v => v.toFixed(1)).join(', ');
+    const sign = x.config === 'b24' ? '—' : `${x.delta_vs_b24_pct > 0 ? '+' : ''}${x.delta_vs_b24_pct.toFixed(1)}%`;
+    return `<tr><td>${x.label}</td><td>${x.n}</td><td>${vals}</td><td>${x.mean_generation_tps.toFixed(2)}</td><td>${sign}</td></tr>`;
+  }).join('');
+}
+
 selectedRow = pickRow('unified', 1, 16);
 fillCalTable();
 fillAllTable();
 fillRealTables();
+fillSpeedTable();
 renderStats();
 </script>
 </body>
