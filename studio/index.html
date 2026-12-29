@@ -146,6 +146,7 @@
       <a href="#explorer">Pareto 探索</a>
       <a href="#multibudget">多预算</a>
       <a href="#top16">Top-16</a>
+      <a href="#layerread">按层 read_n</a>
       <a href="#calibration">实机校准</a>
       <a href="#speed">速度复测</a>
       <a href="#traces">真实 trace</a>
@@ -290,6 +291,25 @@
     </div>
     <div class="callout" style="margin-top:14px">
       <b>运行时计数校准（4×159 步）：</b>实机总读取 118,789，离线仿真 118,389，总 I/O 偏差仅 −0.34%（各提示 −1.22%～+0.19%）；但 demand miss 高于仿真、pfread 低于仿真（pfskip=2,045），因为预取 worker 来不及时会退化为 demand miss，所以离线模型对齐的是总 I/O 量，不是关键路径等待。另：严格同容量的 <code>predict_only</code> 预测淘汰保护只省 76 次 demand_reads（−0.06%），此前 19.3% 的降幅几乎都来自 K=8 扩窗口。
+    </div>
+  </section>
+
+  <section id="layerread">
+    <h2>按层 read_n：运行时补丁 + 同预算 A/B</h2>
+    <p class="section-sub">离线把 top-16 每层 <code>read_n</code>（0～16）按同总读取预算分配：在 <code>c=16, K=16</code>（B=32）下，相对均匀 rn=2/4/8 的 demand_reads 分别降 5.59%/6.54%/2.16%，留一提示验证（LOO）分别 −4.93%/−5.79%/−1.23%。本地补丁 <code>patches/0001-per-layer-read-n.patch</code> 为 llama.cpp-omni 增加 <code>LLAMA_MOE_PREFETCH_READ_LAYERS</code>；再在同一模型/4 条提示上实际跑统一 rn=4 vs 按层分配（各 4×159 步）。</p>
+    <div class="panel table-scroll">
+      <table>
+        <thead><tr><th>4 条提示合计</th><th>统一 read_n=4</th><th>按层分配</th><th>Δ</th></tr></thead>
+        <tbody>
+          <tr><td>运行时阻塞 demand miss</td><td>53,949</td><td>53,228</td><td><b>−1.34%</b></td></tr>
+          <tr><td>运行时 pfread</td><td>53,578</td><td>54,525</td><td>+1.77%</td></tr>
+          <tr><td>运行时 total（miss+pfread）</td><td>107,527</td><td>107,753</td><td>+0.21%</td></tr>
+          <tr><td>离线预测 demand（同配置，seed_from_prefill=False）</td><td>48,839</td><td>45,708</td><td>−6.41%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <b>结论：</b>运行时按层机制已编译、运行并留存 8 份日志，方向与离线一致，但线上只兑现约 <b>1.34%</b> 的阻塞 demand 降幅、总读取 +0.21%（离线同预算预测 6.5%）；差距来自异步预取 worker 来不及时的 pfskip 与 demand 退化，离线模型没有建模这段时序竞争。每个提示只各跑 1 次，属于方向性验证；完整表与补丁见 GitHub <code>reports/adaptive_read_n_top16.md</code>。
     </div>
   </section>
 
