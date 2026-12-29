@@ -1,0 +1,86 @@
+diff --git a/src/llama-moe-slot.cpp b/src/llama-moe-slot.cpp
+index c195bd6..b4d115f 100644
+--- a/src/llama-moe-slot.cpp
++++ b/src/llama-moe-slot.cpp
+@@ -339,10 +339,20 @@ struct lookahead_expert_prefetch {
+     /// 真正**读盘**的专家数；0 = 只算预测、不读盘（把预测用来指导淘汰）。
+     /// 由 LLAMA_MOE_PREFETCH_READ 控制，默认 = depth（旧行为）。
+     int32_t read_n = 0;
++    /// 按 MoE 层覆盖 read_n（下标为 0 基运行时层号，-1 = 用全局 read_n）。
++    /// 由 LLAMA_MOE_PREFETCH_READ_LAYERS 控制，格式 "0:4,1:2"；超过 depth 的值截到 depth。
++    std::vector<int32_t> layer_read_n;
+     int32_t n_slots = 0;
+     int32_t n_expert = 0;
+     int32_t last_moe_layer = -1;
+ 
++    int32_t read_limit_for(int32_t layer) const {
++        if (layer >= 0 && layer < (int32_t) layer_read_n.size() && layer_read_n[(size_t) layer] >= 0) {
++            return layer_read_n[(size_t) layer];
++        }
++        return read_n;
++    }
++
+     int32_t slot_floor() const { return n_slots - 2 * depth; }
+     int32_t bank_base(int k) const { return slot_floor() + depth * (k & 1); }
+ 
+@@ -428,6 +438,41 @@ struct lookahead_expert_prefetch {
+         if (read_n < 0 || read_n > depth) {
+             read_n = depth;                     // 默认与 depth 一致（旧行为）
+         }
++        // 按层 read_n 覆盖（可选）：语法与 LLAMA_MOE_LAYER_WINDOWS 相同，"0:4,1:2"。
++        // 只接受 0..depth；层号是运行时 MoE 下标（trace 中的 L1 对应运行时层 0）。
++        layer_read_n.assign((size_t) std::max(0, last_moe_layer + 1), -1);
++        if (const char * ls = std::getenv("LLAMA_MOE_PREFETCH_READ_LAYERS")) {
++            int n_overrides = 0;
++            const char * p = ls;
++            while (*p) {
++                while (*p == ' ' || *p == ',') ++p;
++                if (!*p) break;
++                char * end = nullptr;
++                const long il = strtol(p, &end, 10);
++                if (end == p || *end != ':') break;
++                p = end + 1;
++                const long rn = strtol(p, &end, 10);
++                if (end == p) break;
++                p = end;
++                if (*p && *p != ',') {
++                    while (*p && *p != ',') ++p;
++                    continue;
++                }
++                if (il >= 0 && il <= last_moe_layer && rn >= 0) {
++                    layer_read_n[(size_t) il] = (int32_t) std::min<long>(rn, depth);
++                    ++n_overrides;
++                }
++            }
++            if (n_overrides > 0) {
++                std::string dist;
++                for (int32_t il = 0; il <= last_moe_layer && il < 8; ++il) {
++                    if (il > 0) dist += " ";
++                    dist += format("%d:%d", (int) il, (int) read_limit_for(il));
++                }
++                moe_log("lookahead-prefetch: per-layer read_n on (%d layers; 前几层 %s)",
++                        n_overrides, dist.c_str());
++            }
++        }
+     }
+ 
+     void set_depth(int32_t want) {
+@@ -576,7 +621,8 @@ struct lookahead_expert_prefetch {
+ 
+         // read_n == 0：只要预测、不读盘。这是「缓存 + 预测」的轻量组合形态。
+         // 预测本身由调用方（impl::process）存下来供淘汰参考。
+-        if (read_n <= 0) {
++        const int32_t read_limit = read_limit_for(layer_next);
++        if (read_limit <= 0) {
+             n_predict_only.fetch_add(1, std::memory_order_relaxed);
+             return;
+         }
+@@ -593,7 +639,7 @@ struct lookahead_expert_prefetch {
+         job_n = 0;
+         std::vector<uint8_t> seen((size_t) n_expert, 0);
+         for (int32_t e : candidates) {
+-            if (job_n >= read_n) {   // 只读 read_n 个（<= depth）；read_n==0 已在上面返回
++            if (job_n >= read_limit) {   // 只读本层 read_n 个（<= depth）；0 已在上面返回
+                 break;
+             }
+             if (e < 0 || e >= n_expert || seen[(size_t) e]) {

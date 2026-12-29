@@ -16,6 +16,7 @@
 - 预测质量统计、同容量无预取基线、统一/分区缓存与预取策略对比；
 - **实机计数器校准**：6 组配置 × 79 个 decode 步，总读取偏差 **≤2.2%**；另采集 4 条 **top-16 lookahead** 真实 trace（636 步），总读取偏差 **≤1.22%**（见下）。
 - **top-16 预测束**扩展：同一预测头取前 16 个候选（recall 0.4916→0.8468），同总内存 B=32 下 `demand_reads` 比 top-8 最低点再降 24.6%～57.8%；并给出 `predict_only` 同预算消融与按层自适应 `read_n` 离线分析。
+- **按层 `read_n` 运行时扩展 + 实测 A/B**：本地补丁实现 `LLAMA_MOE_PREFETCH_READ_LAYERS`，同一 4 条提示上实际跑完统一 `read_n=4` vs 按层分配（1,272 个 decode 步）；线上阻塞 demand miss 降 1.34%、总读取 +0.21%，离线同预算预测 −6.54%，差距来自异步预取 worker 时序损耗。
 
 已公开 GitHub、魔搭文章与创空间并互链；端侧实机延迟/带宽对照与最终赛题提交尚未完成，见文末「边界」。
 
@@ -26,7 +27,8 @@
 - 仿真每层专家缓存与预取：统一窗口、分区暂存、`read_n` 截断、淘汰时保护预测集、prefill 种子缓存、同容量无预取基线。
 - CLI：`summary`、`simulate`、`sweep`（CSV 扫 cache/K 网格）。
 - 聚合脚本：`scripts/real_report.py` 输出真实 trace 的 JSON 与 Markdown 报告；`scripts/calibration_report.py` 对齐运行时计数器。
-- 扩展实验：`scripts/top16_report.py`（top-16 lookahead、同内存对比、运行时校准、本机速度）、`scripts/predict_only_report.py`（预测保护同预算消融）、`scripts/adaptive_read_policy.py`（按层 `read_n` 离线预算分配）。
+- 扩展实验：`scripts/top16_report.py`（top-16 lookahead、同内存对比、运行时校准、本机速度）、`scripts/predict_only_report.py`（预测保护同预算消融）、`scripts/adaptive_read_policy.py`（top-8 按层 `read_n` 离线预算分配）、`scripts/adaptive_read_top16.py`（top-16 按层自适应离线 + 运行时 A/B）。
+- 本地运行时补丁：`patches/0001-per-layer-read-n.patch`（`llama.cpp-omni@81368f5` 的 `src/llama-moe-slot.cpp`，新增按层 `read_n` 环境变量 `LLAMA_MOE_PREFETCH_READ_LAYERS`）。
 - 18 个单元测试全部通过（2026-12-29，`python3 -m pytest -q`：`18 passed`）。
 
 ## 目录
@@ -39,6 +41,8 @@ les-trace-lab/
 │   └── cli.py         # summary / simulate / sweep
 ├── data/real/         # 真实 MiniCPM5 top-8 预测束 trace、运行日志与说明
 ├── data/real_k16/     # 同批提示的 top-16 预测束 trace 与运行日志
+├── data/real_k16_rn4/ # top-16 统一 read_n=4 运行时对照日志（4 条提示）
+├── data/real_k16_adaptive/ # top-16 按层 read_n 运行时日志（4 条提示）
 ├── data/calibration/  # 6 组实机计数器校准 trace 与运行日志
 ├── data/speed/        # 本机 CPU 端到端速度探索性复测日志（旧 top-8 9 次运行）
 ├── data/speed_top16/  # 同一提示下旧 top-8 vs top-16 read_n=4/8/16 的速度日志
@@ -51,8 +55,10 @@ les-trace-lab/
 │   ├── multi_budget_sweep.py # B=16/20/24/28/32 多预算策略扫描
 │   ├── top16_report.py      # top-16 预测束真实 trace、校准与速度报告
 │   ├── predict_only_report.py # read_n=0 预测保护的同预算消融
-│   ├── adaptive_read_policy.py # 按层 read_n 同总 I/O 预算离线评估
+│   ├── adaptive_read_policy.py # top-8 按层 read_n 同总 I/O 预算离线评估
+│   ├── adaptive_read_top16.py # top-16 按层 read_n 离线 + 运行时 A/B
 │   └── speed_report.py      # 旧 top-8 本机 CPU 端到端 Generation t/s 复测汇总
+├── patches/          # 本地 llama.cpp-omni 运行时补丁
 ├── reports/
 │   ├── real_trace_results.md
 │   ├── real_trace_results.json
@@ -66,7 +72,8 @@ les-trace-lab/
 │   ├── multi_budget_pareto.json
 │   ├── top16_lookahead.md / .json
 │   ├── predict_only_ablation.md / .json
-│   └── adaptive_read_n.md / .json
+│   ├── adaptive_read_n.md / .json
+│   └── adaptive_read_n_top16.md / .json
 ├── studio/           # 魔搭创空间静态交互页（index.html 与构建脚本）
 ├── tests/test_les_trace_lab.py
 ├── examples/demo_sweep.log   # 合成演示 trace，非真实模型结果
@@ -204,9 +211,28 @@ python3 scripts/real_report.py \
 
 结论：看似“比 c=16 降 19.3%”的收益几乎全部来自 K=8 把窗口扩到 24；**同容量下纯预测淘汰保护只省 76 次 demand_reads（-0.06%）**。当前 trace 上它只是零 I/O 的免费小开关，不足以作为主要创新点。
 
-### 按层自适应 `read_n`（离线预算分配，待运行时扩展）
+### 按层自适应 `read_n`（top-16：离线预算分配 + 运行时 A/B）
 
-`reports/adaptive_read_n.md`：固定 c=16、K=8、统一窗口，在**相同总读取次数**下把 `read_n`（0～8）按层分配，`demand_reads` 相对均匀 `read_n=1/2/4` 下降 2.59%/3.73%/2.45%，留一提示验证仍改善约 2%～3%。运行时目前只有全局 `LLAMA_MOE_PREFETCH_READ`，按层上限扩展与端到端验证尚未实现，因此只作为后续工作，不把它列为已在线生效的结果。
+`reports/adaptive_read_n.md` 是旧 top-8 离线结果：固定 c=16、K=8、统一窗口，在同总读取次数下把 `read_n`（0～8）按层分配，`demand_reads` 相对均匀 `read_n=1/2/4` 下降 2.59%/3.73%/2.45%，留一提示（LOO）仍改善约 2%～3%。
+
+`reports/adaptive_read_n_top16.md` 把同一预算分配推广到 top-16（c=16、K=16、统一窗口、B=32）：
+
+| 预算口径（均匀 read_n） | 均匀 demand | 均匀 total | 按层自适应 demand | 按层 total | demand Δ | LOO demand Δ 均值 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 67,031 | 99,070 | 63,286 | 99,067 | **-5.59%** | **-4.93%** |
+| 4 | 47,646 | 104,806 | 44,529 | 104,802 | **-6.54%** | **-5.79%** |
+| 8 | 30,502 | 113,305 | 29,842 | 113,300 | **-2.16%** | **-1.23%** |
+
+运行时扩展（`patches/0001-per-layer-read-n.patch`）给 `llama.cpp-omni@81368f5` 增加 `LLAMA_MOE_PREFETCH_READ_LAYERS="il:n,..."`（0 基 MoE 层号；trace `L1` 对应 `il=0`），按层只作用于 decode 预取，prefill 仍用全局 `LLAMA_MOE_PREFETCH_READ=16`。取 `read_n=4` 的分配在真实模型同 4 条提示上跑 A/B（`data/real_k16_rn4/` vs `data/real_k16_adaptive/`，各 4×159 步）：
+
+| 指标（4 条提示合计） | 统一 read_n=4 | 按层分配 | Δ |
+|---|---:|---:|---:|
+| 运行时阻塞 demand miss | 53,949 | 53,228 | **-1.34%** |
+| 运行时 pfread | 53,578 | 54,525 | +1.77% |
+| 运行时 total（miss+pfread） | 107,527 | 107,753 | +0.21% |
+| 离线预测 demand（`seed_from_prefill=False`） | — | — | -6.41% |
+
+结论要分清：离线同预算预测 demand 可降 **6.5%**（LOO 5.79%），但线上 A/B 只兑现 **1.34%** 的阻塞 demand 降幅、总读取 +0.21%（个别提示如 zh_math 的 demand 反而 +1.65%）。原因还是异步预取 worker 来不及时跳过 arm（pfskip）并退化为 demand miss，离线模型没有建模这段时序竞争。补丁、离线脚本、8 份运行日志和报告都已入仓；这证明运行时按层机制可用且方向一致，但还不能声称线上拿到 6.5%。
 
 ### 实机计数器校准（2026-12-29）
 
@@ -293,11 +319,11 @@ unified c=2 K=2: unique_used=48, demand_reads=12, cache_hits=35,
 - 已跑通真实模型 trace（top-8 4+1 条、top-16 4 条，同一批 4 个提示、各 159 步），属于小样本 smoke 级证据，不足以代表全部任务分布。
 - 已按 GGUF 元数据核对 `bytes_per_expert = 1,351,680 B`；尚未对文件做哈希写入文档。
 - 实机运行仍只是 trace 采集、计数校准与本机 CPU 探索性速度复测；旧 top-8 在 6 组配置 × 79 步上总读取偏差 ≤2.2%，新 top-16 在 4×159 步上总读取偏差 ≤1.22%。但 top-16 的 `demand miss / pfread` 分项与仿真偏差明显（预取 worker 来不及时退化），且还没做端侧延迟/带宽实测、更长序列和更多提示验证。
-- 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑（top-8）；top-16 校准有 4 个提示各 159 步，但只覆盖一种 c=16/K=16/read_n=16 配置；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。
+- 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑（top-8）；top-16 校准有 4 个提示各 159 步，覆盖 c=16/K=16/read_n=16 以及统一 read_n=4 vs 按层分配 A/B（各 4 条，均单次）；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。按层运行时 A/B 的单次结果只说明方向与量级，需要重复实验确认。
 - 已发布公开 GitHub 仓库、魔搭社区文章与在线创空间 Demo并互相挂链；尚未制作视频或最终赛题提交记录。
 
 ## 下一步
 
-1. 在更多提示、更长生成（n=160/320）上复验 top-16 与 top-8 的计数对齐，并把「预取 worker 来不及 -> 退化为 demand miss」的异步时序建模补进仿真器；继续推进按层自适应 `read_n` 的运行时扩展。
+1. 在更多提示、更长生成（n=160/320）上复验 top-16 与 top-8 的计数对齐，并把「预取 worker 来不及 -> 退化为 demand miss」的异步时序建模补进仿真器；按层 `read_n` 运行时扩展已落地，下一步做重复 A/B 并减少 pfskip/调度损耗以缩小离线 6.5% 与线上 1.34% 的落差。
 2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；在边缘慢存储上验证 top-16 read_n=4/8 是否能把 demand 降幅转成端到端收益；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
 3. 整理最终交付物：有效代码、测试、数据/模型出处、复现脚本、实验结果与 README，并完成赛题最终提交。
