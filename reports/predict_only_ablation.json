@@ -1,0 +1,367 @@
+{
+  "note": "统一窗口容量=c+K；同总内存严格对照必须比较 B=c+K 相同的纯缓存基线。",
+  "traces": [
+    "zh_intro",
+    "py_fib",
+    "zh_math",
+    "en_moe"
+  ],
+  "summary": {
+    "c16_k0_pure": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 0,
+        "read_n": null,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "effective_read_n": 0,
+        "window_capacity": 16
+      },
+      "metrics": {
+        "unique_used": 274752,
+        "demand_reads": 145728,
+        "prefetch_reads": 0,
+        "total_reads": 145728,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 145728
+      }
+    },
+    "c24_k0_pure": {
+      "config": {
+        "cache_slots": 24,
+        "prefetch_depth": 0,
+        "read_n": null,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "effective_read_n": 0,
+        "window_capacity": 24
+      },
+      "metrics": {
+        "unique_used": 274752,
+        "demand_reads": 117666,
+        "prefetch_reads": 0,
+        "total_reads": 117666,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 117666
+      }
+    },
+    "c16_k8_read0_protect": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "read_n": 0,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "effective_read_n": 0,
+        "window_capacity": 24
+      },
+      "metrics": {
+        "unique_used": 274752,
+        "demand_reads": 117590,
+        "prefetch_reads": 0,
+        "total_reads": 117590,
+        "protected_keep_skips": 9211,
+        "baseline_demand_reads": 117666
+      }
+    },
+    "c16_k8_read0_noprotect": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "read_n": 0,
+        "unified": true,
+        "protect_pred": false,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "effective_read_n": 0,
+        "window_capacity": 24
+      },
+      "metrics": {
+        "unique_used": 274752,
+        "demand_reads": 117666,
+        "prefetch_reads": 0,
+        "total_reads": 117666,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 117666
+      }
+    },
+    "c16_k8_read2": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "read_n": 2,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "effective_read_n": 2,
+        "window_capacity": 24
+      },
+      "metrics": {
+        "unique_used": 274752,
+        "demand_reads": 95089,
+        "prefetch_reads": 26057,
+        "total_reads": 121146,
+        "protected_keep_skips": 8862,
+        "baseline_demand_reads": 117666
+      }
+    },
+    "c16_k8_read8": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "read_n": 8,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "effective_read_n": 8,
+        "window_capacity": 24
+      },
+      "metrics": {
+        "unique_used": 274752,
+        "demand_reads": 78046,
+        "prefetch_reads": 45801,
+        "total_reads": 123847,
+        "protected_keep_skips": 11393,
+        "baseline_demand_reads": 117666
+      }
+    }
+  },
+  "per_trace": {
+    "c16_k0_pure": {
+      "zh_intro": {
+        "unique_used": 68688,
+        "demand_reads": 33882,
+        "prefetch_reads": 0,
+        "total_reads": 33882,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 33882
+      },
+      "py_fib": {
+        "unique_used": 68688,
+        "demand_reads": 38783,
+        "prefetch_reads": 0,
+        "total_reads": 38783,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 38783
+      },
+      "zh_math": {
+        "unique_used": 68688,
+        "demand_reads": 33795,
+        "prefetch_reads": 0,
+        "total_reads": 33795,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 33795
+      },
+      "en_moe": {
+        "unique_used": 68688,
+        "demand_reads": 39268,
+        "prefetch_reads": 0,
+        "total_reads": 39268,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 39268
+      }
+    },
+    "c24_k0_pure": {
+      "zh_intro": {
+        "unique_used": 68688,
+        "demand_reads": 25838,
+        "prefetch_reads": 0,
+        "total_reads": 25838,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 25838
+      },
+      "py_fib": {
+        "unique_used": 68688,
+        "demand_reads": 32526,
+        "prefetch_reads": 0,
+        "total_reads": 32526,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 32526
+      },
+      "zh_math": {
+        "unique_used": 68688,
+        "demand_reads": 26766,
+        "prefetch_reads": 0,
+        "total_reads": 26766,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 26766
+      },
+      "en_moe": {
+        "unique_used": 68688,
+        "demand_reads": 32536,
+        "prefetch_reads": 0,
+        "total_reads": 32536,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 32536
+      }
+    },
+    "c16_k8_read0_protect": {
+      "zh_intro": {
+        "unique_used": 68688,
+        "demand_reads": 25831,
+        "prefetch_reads": 0,
+        "total_reads": 25831,
+        "protected_keep_skips": 2006,
+        "baseline_demand_reads": 25838
+      },
+      "py_fib": {
+        "unique_used": 68688,
+        "demand_reads": 32510,
+        "prefetch_reads": 0,
+        "total_reads": 32510,
+        "protected_keep_skips": 2220,
+        "baseline_demand_reads": 32526
+      },
+      "zh_math": {
+        "unique_used": 68688,
+        "demand_reads": 26741,
+        "prefetch_reads": 0,
+        "total_reads": 26741,
+        "protected_keep_skips": 1901,
+        "baseline_demand_reads": 26766
+      },
+      "en_moe": {
+        "unique_used": 68688,
+        "demand_reads": 32508,
+        "prefetch_reads": 0,
+        "total_reads": 32508,
+        "protected_keep_skips": 3084,
+        "baseline_demand_reads": 32536
+      }
+    },
+    "c16_k8_read0_noprotect": {
+      "zh_intro": {
+        "unique_used": 68688,
+        "demand_reads": 25838,
+        "prefetch_reads": 0,
+        "total_reads": 25838,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 25838
+      },
+      "py_fib": {
+        "unique_used": 68688,
+        "demand_reads": 32526,
+        "prefetch_reads": 0,
+        "total_reads": 32526,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 32526
+      },
+      "zh_math": {
+        "unique_used": 68688,
+        "demand_reads": 26766,
+        "prefetch_reads": 0,
+        "total_reads": 26766,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 26766
+      },
+      "en_moe": {
+        "unique_used": 68688,
+        "demand_reads": 32536,
+        "prefetch_reads": 0,
+        "total_reads": 32536,
+        "protected_keep_skips": 0,
+        "baseline_demand_reads": 32536
+      }
+    },
+    "c16_k8_read2": {
+      "zh_intro": {
+        "unique_used": 68688,
+        "demand_reads": 21068,
+        "prefetch_reads": 5603,
+        "total_reads": 26671,
+        "protected_keep_skips": 1873,
+        "baseline_demand_reads": 25838
+      },
+      "py_fib": {
+        "unique_used": 68688,
+        "demand_reads": 26186,
+        "prefetch_reads": 7217,
+        "total_reads": 33403,
+        "protected_keep_skips": 2158,
+        "baseline_demand_reads": 32526
+      },
+      "zh_math": {
+        "unique_used": 68688,
+        "demand_reads": 21401,
+        "prefetch_reads": 6180,
+        "total_reads": 27581,
+        "protected_keep_skips": 1875,
+        "baseline_demand_reads": 26766
+      },
+      "en_moe": {
+        "unique_used": 68688,
+        "demand_reads": 26434,
+        "prefetch_reads": 7057,
+        "total_reads": 33491,
+        "protected_keep_skips": 2956,
+        "baseline_demand_reads": 32536
+      }
+    },
+    "c16_k8_read8": {
+      "zh_intro": {
+        "unique_used": 68688,
+        "demand_reads": 17764,
+        "prefetch_reads": 9436,
+        "total_reads": 27200,
+        "protected_keep_skips": 2371,
+        "baseline_demand_reads": 25838
+      },
+      "py_fib": {
+        "unique_used": 68688,
+        "demand_reads": 21008,
+        "prefetch_reads": 13184,
+        "total_reads": 34192,
+        "protected_keep_skips": 2968,
+        "baseline_demand_reads": 32526
+      },
+      "zh_math": {
+        "unique_used": 68688,
+        "demand_reads": 18110,
+        "prefetch_reads": 10042,
+        "total_reads": 28152,
+        "protected_keep_skips": 2300,
+        "baseline_demand_reads": 26766
+      },
+      "en_moe": {
+        "unique_used": 68688,
+        "demand_reads": 21164,
+        "prefetch_reads": 13139,
+        "total_reads": 34303,
+        "protected_keep_skips": 3754,
+        "baseline_demand_reads": 32536
+      }
+    }
+  },
+  "derived": {
+    "window16_to_24_demand_delta_pct": 19.31,
+    "same_budget_predict_protection_demand_delta": -76,
+    "same_budget_predict_protection_delta_pct": -0.065,
+    "same_budget_protect_vs_noprotect_delta": -76
+  }
+}

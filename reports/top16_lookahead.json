@@ -1,0 +1,349 @@
+{
+  "traces": [
+    "zh_intro",
+    "py_fib",
+    "zh_math",
+    "en_moe"
+  ],
+  "prediction_quality": [
+    {
+      "top_k": 8,
+      "recall": 0.4915,
+      "precision": 0.9832,
+      "pred_total": 137344
+    },
+    {
+      "top_k": 12,
+      "recall": 0.7028,
+      "precision": 0.9373,
+      "pred_total": 206016
+    },
+    {
+      "top_k": 16,
+      "recall": 0.8468,
+      "precision": 0.847,
+      "pred_total": 274688
+    }
+  ],
+  "old_base32": {
+    "unique_used": 274752,
+    "demand_reads": 95364,
+    "prefetch_reads": 0,
+    "total_reads": 95364,
+    "prefetch_hits": 0,
+    "prefetch_waste": 0
+  },
+  "new_base32": {
+    "unique_used": 274752,
+    "demand_reads": 95364,
+    "prefetch_reads": 0,
+    "total_reads": 95364,
+    "prefetch_hits": 0,
+    "prefetch_waste": 0
+  },
+  "old_top8_b32": {
+    "top8_c24_k8_rn1": {
+      "config": {
+        "cache_slots": 24,
+        "prefetch_depth": 8,
+        "read_n": 1,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 1
+      },
+      "unique_used": 274752,
+      "demand_reads": 83614,
+      "prefetch_reads": 13183,
+      "total_reads": 96797,
+      "prefetch_hits": 13044,
+      "prefetch_waste": 139
+    },
+    "top8_c24_k8_rn2": {
+      "config": {
+        "cache_slots": 24,
+        "prefetch_depth": 8,
+        "read_n": 2,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 2
+      },
+      "unique_used": 274752,
+      "demand_reads": 75327,
+      "prefetch_reads": 22527,
+      "total_reads": 97854,
+      "prefetch_hits": 22213,
+      "prefetch_waste": 314
+    },
+    "top8_c24_k8_rn4": {
+      "config": {
+        "cache_slots": 24,
+        "prefetch_depth": 8,
+        "read_n": 4,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 4
+      },
+      "unique_used": 274752,
+      "demand_reads": 66592,
+      "prefetch_reads": 32489,
+      "total_reads": 99081,
+      "prefetch_hits": 31843,
+      "prefetch_waste": 646
+    },
+    "top8_c24_k8_rn8": {
+      "config": {
+        "cache_slots": 24,
+        "prefetch_depth": 8,
+        "read_n": 8,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 8
+      },
+      "unique_used": 274752,
+      "demand_reads": 63163,
+      "prefetch_reads": 36396,
+      "total_reads": 99559,
+      "prefetch_hits": 35543,
+      "prefetch_waste": 853
+    }
+  },
+  "new_top16_b32": {
+    "top16_c16_k16_rn2": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 16,
+        "read_n": 2,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 2
+      },
+      "unique_used": 274752,
+      "demand_reads": 67031,
+      "prefetch_reads": 32039,
+      "total_reads": 99070,
+      "prefetch_hits": 29186,
+      "prefetch_waste": 2853
+    },
+    "top16_c16_k16_rn4": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 16,
+        "read_n": 4,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 4
+      },
+      "unique_used": 274752,
+      "demand_reads": 47646,
+      "prefetch_reads": 57160,
+      "total_reads": 104806,
+      "prefetch_hits": 49519,
+      "prefetch_waste": 7641
+    },
+    "top16_c16_k16_rn8": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 16,
+        "read_n": 8,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 8
+      },
+      "unique_used": 274752,
+      "demand_reads": 30502,
+      "prefetch_reads": 82803,
+      "total_reads": 113305,
+      "prefetch_hits": 67717,
+      "prefetch_waste": 15086
+    },
+    "top16_c16_k16_rn12": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 16,
+        "read_n": 12,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 12
+      },
+      "unique_used": 274752,
+      "demand_reads": 26946,
+      "prefetch_reads": 89538,
+      "total_reads": 116484,
+      "prefetch_hits": 71530,
+      "prefetch_waste": 18008
+    },
+    "top16_c16_k16_rn16": {
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 16,
+        "read_n": 16,
+        "unified": true,
+        "protect_pred": true,
+        "seed_from_prefill": true,
+        "bytes_per_expert": 0,
+        "read_us_per_expert": 0.0,
+        "layer_cache_slots": null,
+        "layer_read_n": null,
+        "read_n_effective": 16
+      },
+      "unique_used": 274752,
+      "demand_reads": 26668,
+      "prefetch_reads": 90199,
+      "total_reads": 116867,
+      "prefetch_hits": 71821,
+      "prefetch_waste": 18378
+    }
+  },
+  "runtime_calibration": {
+    "rows": [
+      {
+        "trace": "zh_intro",
+        "runtime": {
+          "steps": 159,
+          "miss": 9021,
+          "pfread": 16575,
+          "hit": 59667,
+          "pfskip": 604,
+          "total": 25596
+        },
+        "sim": {
+          "demand_reads": 5821,
+          "prefetch_reads": 19463,
+          "total_reads": 25284
+        },
+        "total_diff_pct": -1.22
+      },
+      {
+        "trace": "py_fib",
+        "runtime": {
+          "steps": 159,
+          "miss": 11006,
+          "pfread": 22354,
+          "hit": 57682,
+          "pfskip": 681,
+          "total": 33360
+        },
+        "sim": {
+          "demand_reads": 7173,
+          "prefetch_reads": 26136,
+          "total_reads": 33309
+        },
+        "total_diff_pct": -0.15
+      },
+      {
+        "trace": "zh_math",
+        "runtime": {
+          "steps": 159,
+          "miss": 7821,
+          "pfread": 18756,
+          "hit": 60867,
+          "pfskip": 366,
+          "total": 26577
+        },
+        "sim": {
+          "demand_reads": 6296,
+          "prefetch_reads": 20181,
+          "total_reads": 26477
+        },
+        "total_diff_pct": -0.38
+      },
+      {
+        "trace": "en_moe",
+        "runtime": {
+          "steps": 159,
+          "miss": 9619,
+          "pfread": 23637,
+          "hit": 59069,
+          "pfskip": 394,
+          "total": 33256
+        },
+        "sim": {
+          "demand_reads": 7572,
+          "prefetch_reads": 25747,
+          "total_reads": 33319
+        },
+        "total_diff_pct": 0.19
+      }
+    ],
+    "runtime_total": {
+      "steps": 636,
+      "miss": 37467,
+      "pfread": 81322,
+      "total": 118789,
+      "hit": 237285,
+      "pfskip": 2045
+    },
+    "sim_total": {
+      "demand_reads": 26862,
+      "prefetch_reads": 91527,
+      "total_reads": 118389
+    },
+    "total_diff_pct": -0.34
+  },
+  "speed": [
+    {
+      "key": "old_top8_c16k8_rn8",
+      "label": "旧 top-8, c=16, K=8, read_n=8",
+      "log": "data/speed_top16/old_top8_c16k8_rn8.log",
+      "generation_tps": 5.1
+    },
+    {
+      "key": "new_top16_c16k16_rn4",
+      "label": "新 top-16, c=16, K=16, read_n=4",
+      "log": "data/speed_top16/new_top16_c16k16_rn4.log",
+      "generation_tps": 5.2
+    },
+    {
+      "key": "new_top16_c16k16_rn8",
+      "label": "新 top-16, c=16, K=16, read_n=8",
+      "log": "data/speed_top16/new_top16_c16k16_rn8.log",
+      "generation_tps": 5.8
+    },
+    {
+      "key": "new_top16_c16k16_rn16",
+      "label": "新 top-16, c=16, K=16, read_n=16",
+      "log": "data/speed_top16/new_top16_c16k16_rn16.log",
+      "generation_tps": 5.7
+    }
+  ]
+}

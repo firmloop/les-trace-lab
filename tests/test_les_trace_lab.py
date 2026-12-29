@@ -197,3 +197,28 @@ def test_read_n_applies_after_filtering_cached_predictions(tmp_path):
     assert m["demand_reads"] == 2
     assert m["prefetch_cached_skips"] == 1
 
+
+
+def test_layer_cache_slots_override_changes_that_layer_only(tmp_path):
+    # 3 个专家循环访问：容量 2 会反复淘汰，容量 4 能装下全部 3 个。
+    tr = parse_trace(write(tmp_path, "L0 E:0,1 P:\nL0 E:2 P:\nL0 E:0,1 P:\n"))
+    small = simulate(tr, SimConfig(cache_slots=2, prefetch_depth=0)).metrics
+    big = simulate(tr, SimConfig(cache_slots=2, prefetch_depth=0,
+                                  layer_cache_slots={0: 4})).metrics
+    assert small["demand_reads"] == 4
+    assert big["demand_reads"] == 3
+    # 无预取时同配置按层窗口基线与自身一致
+    assert big["saved_demand_reads_vs_no_prefetch"] == 0
+    assert big["baseline_demand_reads"] == 3
+
+
+def test_layer_read_n_override_and_baseline_window(tmp_path):
+    tr = parse_trace(write(tmp_path, "L0 E:0,1 P:\nL1 E:2,3 P:2,3\n"))
+    cfg = SimConfig(cache_slots=2, prefetch_depth=2, read_n=2, unified=True,
+                    layer_read_n={1: 1})
+    m = simulate(tr, cfg).metrics
+    assert m["prefetch_reads"] == 1
+    assert m["prefetch_hits"] == 1
+    assert m["demand_reads"] == 3
+    # 按层总窗口容量仍是 c+K=4，两层各 2 个独立专家，所以同容量基线需要读 4 次
+    assert m["baseline_demand_reads"] == 4

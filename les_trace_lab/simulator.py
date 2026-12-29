@@ -38,6 +38,14 @@ class SimConfig:
     seed_from_prefill: bool = False    # 用 prefill 最后一 token 的专家做初始种子
     bytes_per_expert: int = 0          # 每个专家权重字节数（用于折算读取量）
     read_us_per_expert: float = 0.0    # 单专家读取耗时（用于折算串行等待估算）
+    # 按层缓存配额：覆盖 cache_slots；未列出的层沿用 cache_slots。
+    # 统一模式下每层窗口 = layer_cache_slots[il] + prefetch_depth；
+    # 分区模式下每层缓存区 = layer_cache_slots[il]，另加统一宽度的 prefetch_depth 暂存区。
+    # 这对应运行时 LLAMA_MOE_LAYER_WINDOWS="i:c_i,..."（i 为 MoE 层序号，0 起）。
+    layer_cache_slots: dict[int, int] | None = None
+    # 按层预取读入上限：覆盖 effective_read_n；未列出的层沿用 read_n。
+    # 对应运行时扩展 LLAMA_MOE_PREFETCH_READ_LAYERS="i:n,..."（i 为 MoE 层号，0 起）。
+    layer_read_n: dict[int, int] | None = None
 
     @property
     def effective_read_n(self) -> int:
@@ -54,6 +62,26 @@ class SimConfig:
         if self.unified:
             return self.cache_slots + self.prefetch_depth
         return self.cache_slots
+
+    def layer_cache_slots_for(self, layer: int) -> int:
+        if self.layer_cache_slots is not None and layer in self.layer_cache_slots:
+            value = int(self.layer_cache_slots[layer])
+            if value < 0:
+                raise ValueError(f"layer {layer}: cache_slots must be >= 0")
+            return value
+        return self.cache_slots
+
+    def read_n_for(self, layer: int) -> int:
+        rn = self.effective_read_n
+        if self.layer_read_n is not None and layer in self.layer_read_n and self.prefetch_depth > 0:
+            return max(0, min(int(self.layer_read_n[layer]), self.prefetch_depth))
+        return rn
+
+    def capacity_for(self, layer: int) -> int:
+        if self.cache_slots < 0 or self.prefetch_depth < 0:
+            raise ValueError("cache_slots and prefetch_depth must be >= 0")
+        c = self.layer_cache_slots_for(layer)
+        return c + self.prefetch_depth if self.unified else c
 
 
 @dataclass
@@ -175,6 +203,7 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
     cfg = config or SimConfig()
     capacity = cfg.window_capacity
     read_n = cfg.effective_read_n
+    # 按层配额存在时，上面的 uniform capacity 仅作默认值；实际逐层取 capacity_for(il)。
     layers_seen = list(trace.layers)
     states: dict[int, _LayerState] = {il: _LayerState.empty() for il in layers_seen}
     counters: dict[int, _LayerCounters] = {il: _LayerCounters() for il in layers_seen}
@@ -185,9 +214,10 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
         for rec in trace.prefill:
             st = states.setdefault(rec.layer, _LayerState.empty())
             counters.setdefault(rec.layer, _LayerCounters())
-            seed = _unique_preserve(rec.used)[:max(0, capacity)]
+            layer_capacity = cfg.capacity_for(rec.layer)
+            seed = _unique_preserve(rec.used)[:max(0, layer_capacity)]
             for e in seed:
-                if e not in st.cache and len(st.cache) < capacity:
+                if e not in st.cache and len(st.cache) < layer_capacity:
                     st.age += 1
                     st.cache[e] = st.age
 
@@ -206,21 +236,24 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
             # 只有开启预取（lookahead）时窗口模式才有预测集保护，与源码一致。
             keep = set(pred) if (cfg.protect_pred and cfg.prefetch_depth > 0) else set()
 
+            layer_c = cfg.layer_cache_slots_for(il)
+            layer_capacity = cfg.capacity_for(il)
             c.unique_used += len(used)
             global_counters.unique_used += len(used)
-            if len(used) > cfg.cache_slots and not cfg.unified:
+            if len(used) > layer_c and not cfg.unified:
                 raise ValueError(
-                    f"layer {il}: {len(used)} unique experts exceed cache_slots={cfg.cache_slots}"
+                    f"layer {il}: {len(used)} unique experts exceed cache_slots={layer_c}"
                 )
-            if len(used) > capacity:
+            if len(used) > layer_capacity:
                 raise ValueError(
-                    f"layer {il}: {len(used)} unique experts exceed window capacity={capacity}"
+                    f"layer {il}: {len(used)} unique experts exceed window capacity={layer_capacity}"
                 )
 
             # 1) 预取（由上一层对当前层的预测驱动）。
             st.prefetched_this_layer = set()
             keep_pred = set(pred) if (cfg.protect_pred and cfg.prefetch_depth > 0) else set()
-            if cfg.prefetch_depth > 0 and read_n > 0 and pred:
+            layer_read_n = cfg.read_n_for(il)
+            if cfg.prefetch_depth > 0 and layer_read_n > 0 and pred:
                 # 对齐运行时 arm_lookahead()：先在目标层窗口里去掉已有预测，
                 # 再对剩余 need_read 取前 read_n 个（不是对 pred 截断后再跳过已有）。
                 if cfg.unified:
@@ -230,10 +263,10 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
                 skipped_cached = len(pred) - len(need_read)
                 c.prefetch_cached_skips += skipped_cached
                 global_counters.prefetch_cached_skips += skipped_cached
-                targets = need_read[:read_n]
+                targets = need_read[:layer_read_n]
                 for e in targets:
                     if cfg.unified:
-                        if _publish_prefetch_unified(st, e, keep_pred, capacity):
+                        if _publish_prefetch_unified(st, e, keep_pred, layer_capacity):
                             c.prefetch_reads += 1
                             global_counters.prefetch_reads += 1
                             c.prefetch_published += 1
@@ -281,7 +314,7 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
                 else:
                     c.demand_reads += 1
                     global_counters.demand_reads += 1
-                    _insert_cache(st, e, used_set, keep, capacity, c, cfg.protect_pred)
+                    _insert_cache(st, e, used_set, keep, layer_capacity, c, cfg.protect_pred)
 
             c.prefetch_hits += pf_hit_now
             global_counters.prefetch_hits += pf_hit_now
@@ -298,8 +331,15 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
     prefetch_hits = global_counters.prefetch_hits
     total_reads = demand_reads + prefetch_reads
 
-    # 与同“总窗口容量”、关闭预取的基线对比
-    baseline_capacity = capacity if cfg.unified else cfg.cache_slots
+    # 与同“总窗口容量”（含按层配额）、关闭预取的基线对比
+    if cfg.layer_cache_slots is not None:
+        baseline_layers = {
+            il: cfg.capacity_for(il) for il in set(trace.layers) | set(cfg.layer_cache_slots)
+        }
+        baseline_capacity = cfg.cache_slots
+    else:
+        baseline_layers = None
+        baseline_capacity = capacity if cfg.unified else cfg.cache_slots
     base_cfg = SimConfig(
         cache_slots=baseline_capacity,
         prefetch_depth=0,
@@ -308,6 +348,7 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
         protect_pred=True,
         seed_from_prefill=cfg.seed_from_prefill,
         bytes_per_expert=cfg.bytes_per_expert,
+        layer_cache_slots=baseline_layers,
     )
     # 避免 seed_from_prefill 时重复计算基线（只在需要时调用）
     baseline = _simulate_no_prefetch(trace, base_cfg)
@@ -363,14 +404,14 @@ def simulate(trace: Trace, config: SimConfig | None = None) -> SimResult:
 
 
 def _simulate_no_prefetch(trace: Trace, cfg: SimConfig) -> dict[str, float | int]:
-    """内部轻量基线：同 cache_slots、无预取。"""
-    capacity = cfg.cache_slots
+    """内部轻量基线：同逐层窗口容量、无预取。"""
     states: dict[int, dict[int, int]] = {il: {} for il in trace.layers}
     ages: dict[int, int] = {il: 0 for il in trace.layers}
     demand = 0
     if cfg.seed_from_prefill:
         for rec in trace.prefill:
             cache = states.setdefault(rec.layer, {})
+            capacity = cfg.capacity_for(rec.layer)
             seed = _unique_preserve(rec.used)[:max(0, capacity)]
             for e in seed:
                 if e not in cache and len(cache) < capacity:
@@ -382,6 +423,7 @@ def _simulate_no_prefetch(trace: Trace, cfg: SimConfig) -> dict[str, float | int
             cache = states.setdefault(il, {})
             used = _unique_preserve(rec.used)
             used_set = set(used)
+            capacity = cfg.capacity_for(il)
             if len(used) > capacity:
                 raise ValueError(
                     f"layer {il}: {len(used)} unique experts exceed baseline cache capacity={capacity}"

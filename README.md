@@ -14,7 +14,8 @@
 - 离线解析与近似仿真工具（合成 trace 验证）；
 - **真实 MiniCPM5-15B-A2.5B Q3_gud-LCO 推理 trace**（4 条训练预测头轨迹 + 1 条块路由器对照）与聚合报告；
 - 预测质量统计、同容量无预取基线、统一/分区缓存与预取策略对比；
-- **实机计数器校准**：6 组配置 × 79 个 decode 步，离线仿真与运行时 `miss + pfread` 总读取偏差 **≤2.2%**（见下）。
+- **实机计数器校准**：6 组配置 × 79 个 decode 步，总读取偏差 **≤2.2%**；另采集 4 条 **top-16 lookahead** 真实 trace（636 步），总读取偏差 **≤1.22%**（见下）。
+- **top-16 预测束**扩展：同一预测头取前 16 个候选（recall 0.4916→0.8468），同总内存 B=32 下 `demand_reads` 比 top-8 最低点再降 24.6%～57.8%；并给出 `predict_only` 同预算消融与按层自适应 `read_n` 离线分析。
 
 已公开 GitHub、魔搭文章与创空间并互链；端侧实机延迟/带宽对照与最终赛题提交尚未完成，见文末「边界」。
 
@@ -25,7 +26,8 @@
 - 仿真每层专家缓存与预取：统一窗口、分区暂存、`read_n` 截断、淘汰时保护预测集、prefill 种子缓存、同容量无预取基线。
 - CLI：`summary`、`simulate`、`sweep`（CSV 扫 cache/K 网格）。
 - 聚合脚本：`scripts/real_report.py` 输出真实 trace 的 JSON 与 Markdown 报告；`scripts/calibration_report.py` 对齐运行时计数器。
-- 16 个单元测试全部通过（2026-12-29，`python3 -m pytest -q`：`16 passed`）。
+- 扩展实验：`scripts/top16_report.py`（top-16 lookahead、同内存对比、运行时校准、本机速度）、`scripts/predict_only_report.py`（预测保护同预算消融）、`scripts/adaptive_read_policy.py`（按层 `read_n` 离线预算分配）。
+- 18 个单元测试全部通过（2026-12-29，`python3 -m pytest -q`：`18 passed`）。
 
 ## 目录
 
@@ -35,9 +37,11 @@ les-trace-lab/
 │   ├── trace.py       # trace 解析 + 预测统计
 │   ├── simulator.py   # 每层缓存/预取近似仿真
 │   └── cli.py         # summary / simulate / sweep
-├── data/real/         # 真实 MiniCPM5 trace、运行日志、策略 CSV 与说明
+├── data/real/         # 真实 MiniCPM5 top-8 预测束 trace、运行日志与说明
+├── data/real_k16/     # 同批提示的 top-16 预测束 trace 与运行日志
 ├── data/calibration/  # 6 组实机计数器校准 trace 与运行日志
-├── data/speed/        # 本机 CPU 端到端速度探索性复测日志（9 次运行）
+├── data/speed/        # 本机 CPU 端到端速度探索性复测日志（旧 top-8 9 次运行）
+├── data/speed_top16/  # 同一提示下旧 top-8 vs top-16 read_n=4/8/16 的速度日志
 ├── scripts/
 │   ├── run_real_trace.sh    # 真实 trace 采集命令（模型需自备）
 │   ├── run_calibration.sh   # 实机计数器校准采集命令
@@ -45,7 +49,10 @@ les-trace-lab/
 │   ├── calibration_report.py # 运行时 vs 离线仿真对齐报告
 │   ├── budget_sweep.py      # 固定总内存 B 的策略帕累托扫描
 │   ├── multi_budget_sweep.py # B=16/20/24/28/32 多预算策略扫描
-│   └── speed_report.py      # 本机 CPU 端到端 Generation t/s 复测汇总
+│   ├── top16_report.py      # top-16 预测束真实 trace、校准与速度报告
+│   ├── predict_only_report.py # read_n=0 预测保护的同预算消融
+│   ├── adaptive_read_policy.py # 按层 read_n 同总 I/O 预算离线评估
+│   └── speed_report.py      # 旧 top-8 本机 CPU 端到端 Generation t/s 复测汇总
 ├── reports/
 │   ├── real_trace_results.md
 │   ├── real_trace_results.json
@@ -56,7 +63,10 @@ les-trace-lab/
 │   ├── end_to_end_speed.md
 │   ├── end_to_end_speed.json
 │   ├── multi_budget_pareto.md
-│   └── multi_budget_pareto.json
+│   ├── multi_budget_pareto.json
+│   ├── top16_lookahead.md / .json
+│   ├── predict_only_ablation.md / .json
+│   └── adaptive_read_n.md / .json
 ├── studio/           # 魔搭创空间静态交互页（index.html 与构建脚本）
 ├── tests/test_les_trace_lab.py
 ├── examples/demo_sweep.log   # 合成演示 trace，非真实模型结果
@@ -157,6 +167,47 @@ python3 scripts/real_report.py \
 
 注意：按最低 demand 选出的最佳点自然使用最大 `read_n`（预读越多阻塞越少，但 total_reads 越高）；`read_n` 的真正价值是作为连续旋钮在 demand 与 total 之间取平衡，固定 B=24 的 read_n 扫描表已给出完整曲线。
 
+### Top-16 lookahead 预测束（同一模型/提示，636 个 decode 步）
+
+同一预测头在运行时按 `LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH` 取 `argsort_top_k` 前 K 个候选；把 depth 从 8 扩到 16 不需要改模型（只需 `--moe-slot-bank 40 --moe-decode-window 16`）。新 trace 见 `data/real_k16/`，完整报告见 `reports/top16_lookahead.md`：
+
+| 取前 k 个预测候选 | recall | precision |
+|---:|---:|---:|
+| 8 | 0.4915 | 0.9832 |
+| 12 | 0.7028 | 0.9373 |
+| 16 | 0.8468 | 0.8470 |
+
+同总内存 **B=32 slot/层**（`seed_from_prefill=True`、统一窗口）下：
+
+| 配置 | demand_reads | total_reads | 相对纯缓存 c=32 demand | total |
+|---|---:|---:|---:|---:|
+| 纯缓存 c=32, K=0 | 95,364 | 95,364 | — | — |
+| 旧 top-8, c=24, K=8, read_n=8 | 63,163 | 99,559 | -33.8% | +4.4% |
+| 新 top-16, c=16, K=16, read_n=4 | 47,646 | 104,806 | -50.0% | +9.9% |
+| 新 top-16, c=16, K=16, read_n=8 | 30,502 | 113,305 | -68.0% | +18.8% |
+| 新 top-16, c=16, K=16, read_n=16 | 26,668 | 116,867 | -72.0% | +22.5% |
+
+与旧 top-8 同内存最低 demand 点（c24K8 rn8）相比：top-16 `read_n=4` 的 `demand_reads` 再降 **24.6%**、总读取仅 +5.3%；`read_n=16` 再降 **57.8%**、总读取 +17.4%。运行时计数校准（4 条 ×159 步，c16K16 rn16）：总读取 118,789 vs 仿真 118,389，合计偏差 **-0.34%**（各提示 -1.22%～+0.19%）。但分项会偏：运行时 demand miss=37,467，明显高于仿真 26,862（`pfskip=2,045`，预取来不及时退化为 demand miss）——离线模型对齐的是 **总 I/O 量**，不能直接当作关键路径时间。
+
+本机 CPU 探索性单次速度（同一提示、n=80、4 线程）：旧 top-8 c16K8 rn8 5.1 t/s；新 top-16 rn4/8/16 为 5.2/5.8/5.7 t/s。波动较大（同日早先一轮旧 top-8 报 6.2 t/s），只能说明“总读取增加不等于端到端一定变慢”，不能替代端侧实测。日志在 `data/speed_top16/`。
+
+### predict_only 同预算消融（`read_n=0`，只预测不读盘）
+
+`reports/predict_only_ablation.md` 给出严格同总容量对照：统一窗口容量是 `c+K`，`c=16,K=8,read_n=0` 的真实容量是 24，必须与 `c=24,K=0` 纯缓存比较，而不是与 `c=16,K=0` 比较：
+
+| 配置 | 容量/层 | demand_reads | total_reads |
+|---|---:|---:|---:|
+| c=16, K=0 纯缓存 | 16 | 145,728 | 145,728 |
+| c=24, K=0 纯缓存（同容量基线） | 24 | 117,666 | 117,666 |
+| c=16, K=8, read_n=0，保护预测集 | 24 | 117,590 | 117,590 |
+| c=16, K=8, read_n=0，关闭保护 | 24 | 117,666 | 117,666 |
+
+结论：看似“比 c=16 降 19.3%”的收益几乎全部来自 K=8 把窗口扩到 24；**同容量下纯预测淘汰保护只省 76 次 demand_reads（-0.06%）**。当前 trace 上它只是零 I/O 的免费小开关，不足以作为主要创新点。
+
+### 按层自适应 `read_n`（离线预算分配，待运行时扩展）
+
+`reports/adaptive_read_n.md`：固定 c=16、K=8、统一窗口，在**相同总读取次数**下把 `read_n`（0～8）按层分配，`demand_reads` 相对均匀 `read_n=1/2/4` 下降 2.59%/3.73%/2.45%，留一提示验证仍改善约 2%～3%。运行时目前只有全局 `LLAMA_MOE_PREFETCH_READ`，按层上限扩展与端到端验证尚未实现，因此只作为后续工作，不把它列为已在线生效的结果。
+
 ### 实机计数器校准（2026-12-29）
 
 同一中文提示、`--moe-slot-bank 32`、n=80，取 `model      :` banner 后正式 79 个 decode 步，对比运行时 `[les] decode` 的 `miss + pfread` 与离线仿真（`seed_from_prefill=False`，与短跑无 prefill 播种对应）：
@@ -239,14 +290,14 @@ unified c=2 K=2: unique_used=48, demand_reads=12, cache_hits=35,
 
 - 仿真是**近似**：不含真实 `pread` 延迟、计算/I/O 重叠、预取 worker 与主线程竞争、`kSlotPending`、投机解码批宽、prefill 共享 bank 切换细节。
 - `prefetch_waste` 只按当前层当前步是否立刻用到统计，没跟踪统一窗口里跨 token 复用的收益。
-- 已跑通真实模型 trace（4+1 条），但只有 4 个提示、各 159 步，属于小样本 smoke 级证据，不足以代表全部任务分布。
+- 已跑通真实模型 trace（top-8 4+1 条、top-16 4 条，同一批 4 个提示、各 159 步），属于小样本 smoke 级证据，不足以代表全部任务分布。
 - 已按 GGUF 元数据核对 `bytes_per_expert = 1,351,680 B`；尚未对文件做哈希写入文档。
-- 实机运行仍只是 trace 采集、计数校准与本机 CPU 探索性速度复测（4 线程 CPU 约 6.2–7.0 token/s，`--moe-slot-bank 32` 共享 bank）；已在 6 组配置 × 79 步上把 `miss + pfread` 对齐到 ≤2.2%，但还没做端侧延迟/带宽实测，也没验证更多提示和更长序列。
-- 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。
+- 实机运行仍只是 trace 采集、计数校准与本机 CPU 探索性速度复测；旧 top-8 在 6 组配置 × 79 步上总读取偏差 ≤2.2%，新 top-16 在 4×159 步上总读取偏差 ≤1.22%。但 top-16 的 `demand miss / pfread` 分项与仿真偏差明显（预取 worker 来不及时退化），且还没做端侧延迟/带宽实测、更长序列和更多提示验证。
+- 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑（top-8）；top-16 校准有 4 个提示各 159 步，但只覆盖一种 c=16/K=16/read_n=16 配置；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。
 - 已发布公开 GitHub 仓库、魔搭社区文章与在线创空间 Demo并互相挂链；尚未制作视频或最终赛题提交记录。
 
 ## 下一步
 
-1. 在更多提示、更长生成（n=160/320）和多个 n 值上复验统一/分区计数对齐；已完成 B=16/20/28/32 扫描，下一步做按层自适应配额与 read_n 自适应策略。
-2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；在当前 CPU 探索性复测中预取未获端到端加速，需在端侧核实原因并调参；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
+1. 在更多提示、更长生成（n=160/320）上复验 top-16 与 top-8 的计数对齐，并把「预取 worker 来不及 -> 退化为 demand miss」的异步时序建模补进仿真器；继续推进按层自适应 `read_n` 的运行时扩展。
+2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；在边缘慢存储上验证 top-16 read_n=4/8 是否能把 demand 降幅转成端到端收益；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
 3. 整理最终交付物：有效代码、测试、数据/模型出处、复现脚本、实验结果与 README，并完成赛题最终提交。
