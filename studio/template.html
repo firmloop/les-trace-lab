@@ -144,7 +144,9 @@
       <a href="https://github.com/firmloop/les-trace-lab" target="_blank" rel="noopener">GitHub</a>
       <a href="https://modelscope.cn/posts/441972" target="_blank" rel="noopener">魔搭文章</a>
       <a href="#explorer">Pareto 探索</a>
+      <a href="#multibudget">多预算</a>
       <a href="#calibration">实机校准</a>
+      <a href="#speed">速度复测</a>
       <a href="#traces">真实 trace</a>
     </div>
   </nav>
@@ -255,6 +257,21 @@
     </details>
   </section>
 
+
+  <section id="multibudget">
+    <h2>多总内存预算 B = 16/20/24/28/32</h2>
+    <p class="section-sub">同一套真实 trace（4 条提示 × 159 decode 步，共 17,172 条层记录）在五个总内存预算下扫描。每个 B 的纯缓存基线为 <code>c=B, K=0</code>；预取扫描 <code>K=1..8</code>、<code>c=B−K</code>（<code>c</code> 下限 16，因为每层至少有 16 个唯一专家）。B=16 时没有可行的预取切分。每个预算的“最佳”按最低 <code>demand_reads</code> 选取。</p>
+    <div class="panel table-scroll">
+      <table id="multiTable">
+        <thead><tr><th>总内存 B</th><th>纯缓存基线 demand=total</th><th>最佳统一 (c,K,read_n)</th><th>统一 demand</th><th>demand Δ</th><th>统一 total</th><th>total Δ</th><th>分区最佳 (c,K,read_n)</th><th>分区 demand</th><th>分区 total</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <b>怎么读：</b>按最低 demand 选出的最佳点自然使用最大 <code>read_n</code>（预读越多阻塞越少，但总读取越高）。<code>read_n</code> 是从 1 到 K 的连续旋钮：如 B=24 时 read_n=1/2/4/8 对应 demand −10.8%/−19.2%/−29.1%/−33.7%，total +1.6%/+3.0%/+4.5%/+5.3%。统一窗口与分区暂存的最佳 demand 很接近；分区通常 waste 更低，但 total_reads 略高。
+    </div>
+  </section>
+
   <section id="calibration">
     <h2>实机计数器校准：6 组 × 79 个 decode 步</h2>
     <p class="section-sub">使用 llama.cpp-omni 运行时日志中的 <code>[les] decode</code> 计数，对比离线仿真器的 miss + pread 总读取。6 组配置总读取偏差全部 ≤ 2.17%，无预取 c=16 完全一致。</p>
@@ -348,6 +365,7 @@ const BUDGET = __BUDGET__;
 const CAL = __CAL__;
 const REAL = __REAL__;
 const SPEED = __SPEED__;
+const MULTI = __MULTI__;
 
 const BASE = BUDGET.baseline;
 let ui = { mode: 'unified', rn: 1, c: 16 };
@@ -530,11 +548,24 @@ function fillSpeedTable() {
   }).join('');
 }
 
+
+function fillMultiTable() {
+  const tbody = document.querySelector('#multiTable tbody');
+  tbody.innerHTML = MULTI.summary.map(s => {
+    const b = s.baseline, u = s.best_unified, p = s.best_partitioned;
+    if (!u || !p) return `<tr><td>${s.budget}</td><td>${fmt(b.demand_reads)}</td><td colspan="7">无可行预取切分（c 下限 16）</td></tr>`;
+    const us = `(${u.cache_slots},${u.prefetch_depth},${u.read_n})`;
+    const ps = `(${p.cache_slots},${p.prefetch_depth},${p.read_n})`;
+    return `<tr><td>${s.budget}</td><td>${fmt(b.demand_reads)}</td><td>${us}</td><td>${fmt(u.demand_reads)}</td><td>${(u.demand_delta_pct > 0 ? '+' : '') + u.demand_delta_pct.toFixed(1)}%</td><td>${fmt(u.total_reads)}</td><td>${(u.total_delta_pct > 0 ? '+' : '') + u.total_delta_pct.toFixed(1)}%</td><td>${ps}</td><td>${fmt(p.demand_reads)}</td><td>${fmt(p.total_reads)}</td></tr>`;
+  }).join('');
+}
+
 selectedRow = pickRow('unified', 1, 16);
 fillCalTable();
 fillAllTable();
 fillRealTables();
 fillSpeedTable();
+fillMultiTable();
 renderStats();
 </script>
 </body>
