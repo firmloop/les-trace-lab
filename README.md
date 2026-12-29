@@ -44,6 +44,7 @@ les-trace-lab/
 │   ├── real_report.py       # 4 条真实 trace 聚合报告
 │   ├── calibration_report.py # 运行时 vs 离线仿真对齐报告
 │   ├── budget_sweep.py      # 固定总内存 B 的策略帕累托扫描
+│   ├── multi_budget_sweep.py # B=16/20/24/28/32 多预算策略扫描
 │   └── speed_report.py      # 本机 CPU 端到端 Generation t/s 复测汇总
 ├── reports/
 │   ├── real_trace_results.md
@@ -53,7 +54,9 @@ les-trace-lab/
 │   ├── budget24_pareto.md
 │   ├── budget24_pareto.json
 │   ├── end_to_end_speed.md
-│   └── end_to_end_speed.json
+│   ├── end_to_end_speed.json
+│   ├── multi_budget_pareto.md
+│   └── multi_budget_pareto.json
 ├── studio/           # 魔搭创空间静态交互页（index.html 与构建脚本）
 ├── tests/test_les_trace_lab.py
 ├── examples/demo_sweep.log   # 合成演示 trace，非真实模型结果
@@ -138,6 +141,21 @@ python3 scripts/real_report.py \
 1. 训练预测头非常准（precision 98.3%、recall 49.2%；8 个预测中约 7.9 个落在真实 16 个专家里），但**同总内存下任何预取配置的 total_reads 都高于纯缓存**（+1.6%～+6.0%），因为约一半预测不会在当前层被立即用到。
 2. 预取的收益在**关键路径阻断读取**：同总内存 24 下，把 `read_n` 从 8 降到 1/2/4，可让 `demand_reads` 下降 10.8%/19.2%/29.1%，而总读取只增加 1.6%/3.0%/4.5%——`read_n` 是比切分缓存/暂存更精细的调节旋钮。统一窗口在当前 trace 上整体略优于分区暂存（总读取更低或持平、prefetch_waste 稍高但需求读取更低）。
 3. 分区模式把缓存与暂存分开可减少预取污染和 waste，但在同总内存下并没有降低 total_reads；是否值得仍取决于端侧 I/O 并发与延迟隐藏，当前仿真不含 `pread` 延迟和计算/I/O 重叠，不能仅据 total_reads 判定端到端快慢。
+
+
+### 多总内存预算扫描（B=16/20/24/28/32）
+
+`scripts/multi_budget_sweep.py` 对 B=16/20/24/28/32 做同一套扫描（4 条真实 trace 聚合；B=16 时因每层至少 16 个唯一专家，无可行预取切分）。每个 B 的“最佳”按最低 demand_reads 取，完整点表见 `reports/multi_budget_pareto.json`：
+
+| B | 纯缓存基线 demand=total | 最佳统一配置 (c,K,read_n) | 统一 demand | demand Δ | 统一 total | total Δ | 分区最佳 demand / total |
+|---:|---:|---|---:|---:|---:|---:|---:|
+| 16 | 145,728 | — | — | — | — | — | — |
+| 20 | 131,335 | (16,4,4) | 93,970 | -28.5% | 137,571 | +4.7% | 100,289 / 137,755 |
+| 24 | 117,666 | (16,8,8) | 78,046 | -33.7% | 123,847 | +5.3% | 78,628 / 124,695 |
+| 28 | 105,861 | (20,8,8) | 69,982 | -33.9% | 110,880 | +4.7% | 70,334 / 111,963 |
+| 32 | 95,364 | (24,8,8) | 63,163 | -33.8% | 99,559 | +4.4% | 63,195 / 100,790 |
+
+注意：按最低 demand 选出的最佳点自然使用最大 `read_n`（预读越多阻塞越少，但 total_reads 越高）；`read_n` 的真正价值是作为连续旋钮在 demand 与 total 之间取平衡，固定 B=24 的 read_n 扫描表已给出完整曲线。
 
 ### 实机计数器校准（2026-12-29）
 
@@ -229,6 +247,6 @@ unified c=2 K=2: unique_used=48, demand_reads=12, cache_hits=35,
 
 ## 下一步
 
-1. 在更多提示、更长生成（n=160/320）和多个 n 值上复验统一/分区计数对齐；补充 `B=16/20/28/32` 的预算扫描、按层自适应配额与 read_n 自适应策略。
+1. 在更多提示、更长生成（n=160/320）和多个 n 值上复验统一/分区计数对齐；已完成 B=16/20/28/32 扫描，下一步做按层自适应配额与 read_n 自适应策略。
 2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；在当前 CPU 探索性复测中预取未获端到端加速，需在端侧核实原因并调参；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
 3. 整理最终交付物：有效代码、测试、数据/模型出处、复现脚本、实验结果与 README，并完成赛题最终提交。
