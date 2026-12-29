@@ -1,0 +1,109 @@
+[prefetch-limit] load_tensors: 980353024 bytes
+[les] init pack=on pack_layers=27/27 bank=32 shared=on experts=160 io_threads=8 stride0=1351680 preadv=on park_window=on
+[les] lookahead-prefetch: on depth=8 reserved=[16,32)
+[les] decode-cache: off (--moe-decode-window / LLAMA_MOE_DECODE_WINDOW not set)
+[les] sweep: 记录到 /home/user/Doubao/chats/38457529766886658/les-trace-lab/data/real/zh_intro_router.sweep.log（每 decode 步每层一行）
+[les] prefill-ahead: off (bank=32 < 2 x experts=160; need --moe-slot-bank >= 320)
+[les] lookahead-split: read=8 predict=1 prefill_conc=2 prefill_prefetch=off io_threads=8
+[prefetch-limit] load_tensors: 980353024 bytes
+[les] init pack=on pack_layers=27/27 bank=32 shared=on experts=160 io_threads=8 stride0=1351680 preadv=on park_window=on
+[les] lookahead-prefetch: on depth=8 reserved=[16,32)
+[les] decode-cache: off (--moe-decode-window / LLAMA_MOE_DECODE_WINDOW not set)
+[les] sweep: 记录到 /home/user/Doubao/chats/38457529766886658/les-trace-lab/data/real/zh_intro_router.sweep.log（每 decode 步每层一行）
+[les] prefill-ahead: off (bank=32 < 2 x experts=160; need --moe-slot-bank >= 320)
+[les] lookahead-split: read=8 predict=1 prefill_conc=2 prefill_prefetch=off io_threads=8
+[les] experts 读绕过 page cache（prefill 阶段）
+[les] layer l=1 tok=2 used=16 unique=16 miss=16 hit=0 wincopy=0 pack=1 nth=8 pread_wall=32.7ms pread_sum=182.8ms pread_max=20.4ms bytes=20.6MiB par=5.58
+[les] layer l=13 tok=2 used=16 unique=16 miss=16 hit=0 wincopy=0 pack=1 nth=8 pread_wall=3.9ms pread_sum=5.1ms pread_max=0.4ms bytes=20.6MiB par=1.31
+[les] layer l=27 tok=1 used=16 unique=16 miss=16 hit=0 wincopy=0 pack=1 nth=8 pread_wall=3.7ms pread_sum=4.9ms pread_max=0.5ms bytes=20.6MiB par=1.33
+[les] decode #0 tok=2 used=16 layers=27 unique/l=16 miss=432 hit=0 wincopy=0 pack=27/27 nth=8 pread_wall=122ms pread_sum=321ms bytes=557MiB par=2.64 io=4571MiB/s readall=557MiB calls=432 realio=4571MiB/s span=1 pmgmt=119.4ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=395 avg_run=1.1 max_run=3 zerocopy=84% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] layer l=1 tok=2 used=16 unique=27 miss=27 hit=0 wincopy=0 pack=1 nth=8 pread_wall=18.5ms pread_sum=120.2ms pread_max=17.4ms bytes=34.8MiB par=6.51
+[les] layer l=13 tok=2 used=16 unique=20 miss=20 hit=0 wincopy=0 pack=1 nth=8 pread_wall=1.6ms pread_sum=5.5ms pread_max=0.6ms bytes=25.8MiB par=3.43
+[les] prefill #2 tok=2 used=16 layers=26 unique/l=20 miss=530 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=63ms pread_sum=275ms bytes=683MiB par=4.40 io=10929MiB/s readall=718MiB calls=557 realio=11486MiB/s span=2 pmgmt=67.4ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=497 avg_run=1.1 max_run=4 zerocopy=80% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #3 tok=2 used=16 layers=26 unique/l=25 miss=656 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=63ms pread_sum=205ms bytes=846MiB par=3.27 io=13520MiB/s readall=848MiB calls=658 realio=13561MiB/s span=1 pmgmt=63.9ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=561 avg_run=1.2 max_run=3 zerocopy=73% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #4 tok=2 used=16 layers=26 unique/l=25 miss=639 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=63ms pread_sum=205ms bytes=824MiB par=3.27 io=13179MiB/s readall=822MiB calls=638 realio=13158MiB/s span=1 pmgmt=63.6ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=544 avg_run=1.2 max_run=3 zerocopy=73% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #5 tok=2 used=16 layers=26 unique/l=23 miss=591 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=48ms pread_sum=174ms bytes=762MiB par=3.60 io=15743MiB/s readall=764MiB calls=593 realio=15797MiB/s span=1 pmgmt=49.5ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=515 avg_run=1.2 max_run=3 zerocopy=76% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #6 tok=2 used=16 layers=26 unique/l=23 miss=591 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=46ms pread_sum=166ms bytes=762MiB par=3.58 io=16384MiB/s readall=762MiB calls=591 realio=16384MiB/s span=1 pmgmt=47.6ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=504 avg_run=1.2 max_run=4 zerocopy=74% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #7 tok=2 used=16 layers=26 unique/l=24 miss=622 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=48ms pread_sum=175ms bytes=802MiB par=3.63 io=16591MiB/s readall=803MiB calls=623 realio=16618MiB/s span=1 pmgmt=49.6ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=523 avg_run=1.2 max_run=3 zerocopy=70% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #8 tok=2 used=16 layers=26 unique/l=25 miss=657 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=57ms pread_sum=192ms bytes=847MiB par=3.35 io=14811MiB/s readall=844MiB calls=655 realio=14766MiB/s span=1 pmgmt=58.5ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=551 avg_run=1.2 max_run=5 zerocopy=72% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #9 tok=2 used=16 layers=26 unique/l=22 miss=561 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=48ms pread_sum=178ms bytes=723MiB par=3.67 io=14943MiB/s readall=719MiB calls=558 realio=14863MiB/s span=1 pmgmt=49.6ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=487 avg_run=1.1 max_run=4 zerocopy=77% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #10 tok=2 used=16 layers=26 unique/l=24 miss=613 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=53ms pread_sum=192ms bytes=790MiB par=3.64 io=14983MiB/s readall=789MiB calls=612 realio=14959MiB/s span=1 pmgmt=53.9ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=525 avg_run=1.2 max_run=4 zerocopy=75% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #11 tok=2 used=16 layers=26 unique/l=21 miss=555 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=48ms pread_sum=170ms bytes=715MiB par=3.58 io=15051MiB/s readall=718MiB calls=557 realio=15105MiB/s span=1 pmgmt=48.7ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=476 avg_run=1.2 max_run=3 zerocopy=74% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] prefill #12 tok=2 used=16 layers=26 unique/l=27 miss=714 hit=0 wincopy=0 pack=26/26 nth=8 pread_wall=54ms pread_sum=197ms bytes=920MiB par=3.65 io=17016MiB/s readall=918MiB calls=712 realio=16968MiB/s span=1 pmgmt=55.3ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=588 avg_run=1.2 max_run=4 zerocopy=68% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] layer l=27 tok=1 used=16 unique=16 miss=16 hit=0 wincopy=0 pack=1 nth=8 pread_wall=1.3ms pread_sum=4.6ms pread_max=0.4ms bytes=20.6MiB par=3.41
+[les] decode #0 tok=2 used=16 layers=27 unique/l=23 miss=616 hit=0 wincopy=0 pack=27/27 nth=8 pread_wall=49ms pread_sum=178ms bytes=794MiB par=3.64 io=16285MiB/s readall=762MiB calls=591 realio=15624MiB/s span=1 pmgmt=48.6ms pfskip=0 pfwait=0/0.0ms pfread=0 pfpub=0 pfhit=0 pfpredict=0 pevsave=0 pevforced=0 pfcached=0 usedpf=0 runs=506 avg_run=1.2 max_run=4 zerocopy=75% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+
+Loading model... 
+
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀
+                                    ██    ██
+                                    ▀▀    ▀▀
+
+build      : b1-81368f5
+model      : MiniCPM5-15B-A2_5B-Q3_gud-LCO.gguf
+modalities : text
+
+available commands:
+  /exit or Ctrl+C     stop or exit
+  /regen              regenerate the last response
+  /clear              clear the chat history
+  /read <file>        add a text file
+  /glob <pattern>     add text files using globbing pattern
+
+
+> 用三句话介绍一下华为昇腾 CANN 的基本概念。
+
+[Start thinking]
+我们[les] experts 读经过 page cache（decode 阶段）
+[les] layer l=1 tok=1 used=16 unique=16 miss=8 hit=8 wincopy=0 pack=1 nth=8 pread_wall=0.6ms pread_sum=1.6ms pread_max=0.3ms bytes=10.3MiB par=2.46
+[les] layer l=13 tok=1 used=16 unique=16 miss=16 hit=0 wincopy=0 pack=1 nth=8 pread_wall=1.2ms pread_sum=3.3ms pread_max=0.6ms bytes=20.6MiB par=2.83
+[les] layer l=27 tok=1 used=16 unique=16 miss=13 hit=3 wincopy=0 pack=1 nth=8 pread_wall=0.7ms pread_sum=2.4ms pread_max=0.6ms bytes=16.8MiB par=3.44
+[les] decode #1 tok=1 used=16 layers=27 unique/l=16 miss=381 hit=51 wincopy=0 pack=27/27 nth=8 pread_wall=28ms pread_sum=82ms bytes=491MiB par=2.96 io=17693MiB/s readall=567MiB calls=440 realio=20433MiB/s span=1 pmgmt=30.0ms pfskip=0 pfwait=0/0.0ms pfread=59 pfpub=59 pfhit=51 pfpredict=0 pevsave=0 pevforced=0 pfcached=157 usedpf=0 runs=349 avg_run=1.1 max_run=4 zerocopy=85% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+需要[les] layer l=1 tok=1 used=16 unique=16 miss=10 hit=6 wincopy=0 pack=1 nth=8 pread_wall=0.6ms pread_sum=2.0ms pread_max=0.3ms bytes=12.9MiB par=3.02
+[les] layer l=13 tok=1 used=16 unique=16 miss=14 hit=2 wincopy=0 pack=1 nth=8 pread_wall=1.1ms pread_sum=2.8ms pread_max=0.6ms bytes=18.0MiB par=2.54
+[les] layer l=27 tok=1 used=16 unique=16 miss=15 hit=1 wincopy=0 pack=1 nth=8 pread_wall=1.8ms pread_sum=5.8ms pread_max=0.8ms bytes=19.3MiB par=3.27
+[les] decode #2 tok=1 used=16 layers=27 unique/l=16 miss=391 hit=41 wincopy=0 pack=27/27 nth=8 pread_wall=33ms pread_sum=97ms bytes=504MiB par=2.99 io=15469MiB/s readall=574MiB calls=445 realio=17605MiB/s span=1 pmgmt=32.9ms pfskip=0 pfwait=0/0.0ms pfread=54 pfpub=54 pfhit=41 pfpredict=0 pevsave=0 pevforced=0 pfcached=319 usedpf=0 runs=349 avg_run=1.1 max_run=3 zerocopy=81% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+回答[les] decode #3 tok=1 used=16 layers=27 unique/l=16 miss=358 hit=74 wincopy=0 pack=27/27 nth=8 pread_wall=31ms pread_sum=93ms bytes=461MiB par=3.04 io=15024MiB/s readall=567MiB calls=440 realio=18465MiB/s span=1 pmgmt=32.7ms pfskip=0 pfwait=0/0.0ms pfread=82 pfpub=82 pfhit=74 pfpredict=0 pevsave=0 pevforced=0 pfcached=453 usedpf=0 runs=325 avg_run=1.1 max_run=3 zerocopy=84% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+中文[les] decode #4 tok=1 used=16 layers=27 unique/l=16 miss=361 hit=71 wincopy=0 pack=27/27 nth=8 pread_wall=35ms pread_sum=113ms bytes=465MiB par=3.20 io=13228MiB/s readall=571MiB calls=443 realio=16233MiB/s span=1 pmgmt=37.1ms pfskip=0 pfwait=0/0.0ms pfread=82 pfpub=82 pfhit=71 pfpredict=0 pevsave=0 pevforced=0 pfcached=587 usedpf=0 runs=331 avg_run=1.1 max_run=3 zerocopy=87% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+。[les] decode #5 tok=1 used=16 layers=27 unique/l=16 miss=343 hit=89 wincopy=0 pack=27/27 nth=8 pread_wall=37ms pread_sum=121ms bytes=442MiB par=3.27 io=11935MiB/s readall=567MiB calls=440 realio=15310MiB/s span=1 pmgmt=38.5ms pfskip=0 pfwait=0/0.0ms pfread=97 pfpub=97 pfhit=89 pfpredict=0 pevsave=0 pevforced=0 pfcached=706 usedpf=0 runs=316 avg_run=1.1 max_run=3 zerocopy=87% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+用户[les] decode #6 tok=1 used=16 layers=27 unique/l=16 miss=354 hit=78 wincopy=0 pack=27/27 nth=8 pread_wall=36ms pread_sum=122ms bytes=456MiB par=3.36 io=12553MiB/s readall=567MiB calls=440 realio=15602MiB/s span=1 pmgmt=38.3ms pfskip=0 pfwait=0/0.0ms pfread=86 pfpub=86 pfhit=78 pfpredict=0 pevsave=0 pevforced=0 pfcached=836 usedpf=0 runs=318 avg_run=1.1 max_run=3 zerocopy=81% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+问[les] decode #7 tok=1 used=16 layers=27 unique/l=16 miss=360 hit=72 wincopy=0 pack=27/27 nth=8 pread_wall=35ms pread_sum=121ms bytes=464MiB par=3.42 io=13123MiB/s readall=566MiB calls=439 realio=16003MiB/s span=1 pmgmt=36.3ms pfskip=0 pfwait=0/0.0ms pfread=79 pfpub=79 pfhit=72 pfpredict=0 pevsave=0 pevforced=0 pfcached=973 usedpf=0 runs=331 avg_run=1.1 max_run=3 zerocopy=86% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+“[les] decode #8 tok=1 used=16 layers=27 unique/l=16 miss=375 hit=57 wincopy=0 pack=27/27 nth=8 pread_wall=34ms pread_sum=116ms bytes=483MiB par=3.38 io=14133MiB/s readall=575MiB calls=446 realio=16809MiB/s span=1 pmgmt=36.2ms pfskip=0 pfwait=0/0.0ms pfread=71 pfpub=71 pfhit=57 pfpredict=0 pevsave=0 pevforced=0 pfcached=1118 usedpf=0 runs=343 avg_run=1.1 max_run=3 zerocopy=85% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] total[decode]: miss=11310 bytes=14579.3 MiB pread=3657ms
+用三句话介绍一下华为昇腾 CAN[les] total[decode]: miss=14864 bytes=19160.6 MiB pread=4867ms
+N 的基本概念。”需要三句话[les] total[decode]: miss=18418 bytes=23742.0 MiB pread=5895ms
+。需要准确。CANN = Compute Architecture[les] decode #32 tok=1 used=16 layers=27 unique/l=16 miss=395 hit=37 wincopy=0 pack=27/27 nth=8 pread_wall=43ms pread_sum=114ms bytes=509MiB par=2.68 io=11947MiB/s readall=13716MiB calls=10640 realio=321810MiB/s span=24 pmgmt=975.1ms pfskip=0 pfwait=0/0.0ms pfread=2427 pfpub=2427 pfhit=2155 pfpredict=0 pevsave=0 pevforced=0 pfcached=3875 usedpf=0 runs=357 avg_run=1.1 max_run=3 zerocopy=82% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] total[decode]: miss=21950 bytes=28294.9 MiB pread=6939ms
+ for Neural Networks? 华为昇腾[les] total[decode]: miss=25472 bytes=32835.0 MiB pread=7981ms
+ CANN 是面向昇腾处理器的[les] total[decode]: miss=29017 bytes=37404.7 MiB pread=9022ms
+软件栈/计算架构，提供算子[les] total[decode]: miss=32538 bytes=41943.5 MiB pread=10022ms
+库、图编译、运行时等[les] decode #64 tok=1 used=16 layers=27 unique/l=16 miss=344 hit=88 wincopy=0 pack=27/27 nth=8 pread_wall=26ms pread_sum=79ms bytes=443MiB par=3.02 io=16941MiB/s readall=18196MiB calls=14116 realio=695169MiB/s span=32 pmgmt=1214.0ms pfskip=0 pfwait=0/0.0ms pfread=2658 pfpub=2658 pfhit=2366 pfpredict=0 pevsave=0 pevforced=0 pfcached=8129 usedpf=0 runs=321 avg_run=1.1 max_run=3 zerocopy=89% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] total[decode]: miss=36066 bytes=46491.3 MiB pread=10892ms
+，用于开发者构建AI应用。昇[les] total[decode]: miss=39589 bytes=51032.7 MiB pread=11785ms
+腾是AI处理器/芯片。三句话[les] total[decode]: miss=43123 bytes=55588.2 MiB pread=12614ms
+。需要简洁。可以：第一句：昇腾[les] total[decode]: miss=46630 bytes=60109.0 MiB pread=13450ms
+是华为推出的AI处理器/芯片。第二[les] decode #96 tok=1 used=16 layers=27 unique/l=16 miss=268 hit=164 wincopy=0 pack=27/27 nth=8 pread_wall=35ms pread_sum=90ms bytes=345MiB par=2.54 io=9749MiB/s readall=18159MiB calls=14087 realio=512446MiB/s span=32 pmgmt=899.3ms pfskip=0 pfwait=0/0.0ms pfread=3256 pfpub=3256 pfhit=2993 pfpredict=0 pevsave=0 pevforced=0 pfcached=11785 usedpf=0 runs=255 avg_run=1.1 max_run=2 zerocopy=91% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] total[decode]: miss=50153 bytes=64650.4 MiB pread=14372ms
+句：CANN是面向昇腾[les] total[decode]: miss=53701 bytes=69223.9 MiB pread=15309ms
+处理器的软件栈/计算架构。第三[les] total[decode]: miss=57247 bytes=73795.0 MiB pread=16234ms
+句：它提供算子库、[les] total[decode]: miss=60785 bytes=78355.7 MiB pread=17213ms
+图编译、运行时等，使开发[les] decode #128 tok=1 used=16 layers=27 unique/l=16 miss=343 hit=89 wincopy=0 pack=27/27 nth=8 pread_wall=32ms pread_sum=102ms bytes=442MiB par=3.24 io=13977MiB/s readall=18258MiB calls=14164 realio=577173MiB/s span=32 pmgmt=1032.5ms pfskip=0 pfwait=0/0.0ms pfread=2913 pfpub=2913 pfhit=2573 pfpredict=0 pevsave=0 pevforced=0 pfcached=15784 usedpf=0 runs=312 avg_run=1.1 max_run=4 zerocopy=84% promote=0/0MiB flt=0 flt_pred=0.00 flt_hit=0.00 flt_fb=0.00 flt_used=0.00 flt_k=0.00
+[les] total[decode]: miss=64317 bytes=82908.6 MiB pread=18115ms
+者能高效开发和部署AI模型[les] total[decode]: miss=67820 bytes=87424.2 MiB pread=19071ms
+。注意三句话。可以更完整。需要确保[les] total[decode]: miss=71332 bytes=91951.4 MiB pread=20186ms
+“基本概念”。三句话即可。[les] total[decode]: miss=74852 bytes=96488.9 MiB pread=21171ms
+可能用户要求“用三句话介绍一下[les] park expert memory: 0 metal buffer(s)
+[les] lookahead-prefetch: armed=3991 hits=13077 (41.0% of predictions)
+[les] total[final]: miss=77941 bytes=100470.8 MiB pread=21784ms
+[les] merge-scan: experts=63388 runs=57533 avg_run=1.10 max_run=6 zerocopy=83.4% scatter_experts=10506 syscalls=90.8% of current (avg read = 1.10 experts)
+[les] prefill-from-decode-window: unique=7745 disk=7745 wincopy=0 (0.0%) slotprefetch=0 (0.0%)
+
+
+[ Prompt: 11.9 t/s | Generation: 6.4 t/s ]
+
+Exiting...

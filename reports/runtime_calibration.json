@@ -1,0 +1,139 @@
+{
+  "steps": 79,
+  "rows": [
+    {
+      "name": "cal_b16",
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 0,
+        "unified": true
+      },
+      "runtime": {
+        "steps": 79,
+        "miss": 16964,
+        "pfread": 0,
+        "hit": 17164,
+        "total": 16964
+      },
+      "sim": {
+        "miss": 16964,
+        "pfread": 0,
+        "hit": 17164,
+        "total": 16964
+      },
+      "total_diff_pct": 0.0
+    },
+    {
+      "name": "cal_b24",
+      "config": {
+        "cache_slots": 24,
+        "prefetch_depth": 0,
+        "unified": true
+      },
+      "runtime": {
+        "steps": 79,
+        "miss": 13259,
+        "pfread": 0,
+        "hit": 20869,
+        "total": 13259
+      },
+      "sim": {
+        "miss": 13105,
+        "pfread": 0,
+        "hit": 21023,
+        "total": 13105
+      },
+      "total_diff_pct": -1.16
+    },
+    {
+      "name": "cal_u16k8",
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "unified": true
+      },
+      "runtime": {
+        "steps": 79,
+        "miss": 9202,
+        "pfread": 4825,
+        "hit": 24926,
+        "total": 14027
+      },
+      "sim": {
+        "miss": 8969,
+        "pfread": 4816,
+        "hit": 25159,
+        "total": 13785
+      },
+      "total_diff_pct": -1.73
+    },
+    {
+      "name": "cal_p16k8",
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "unified": false
+      },
+      "runtime": {
+        "steps": 79,
+        "miss": 9090,
+        "pfread": 4951,
+        "hit": 25038,
+        "total": 14041
+      },
+      "sim": {
+        "miss": 9047,
+        "pfread": 4813,
+        "hit": 25081,
+        "total": 13860
+      },
+      "total_diff_pct": -1.29
+    },
+    {
+      "name": "cal_u16r2",
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "read_n": 2,
+        "unified": true
+      },
+      "runtime": {
+        "steps": 79,
+        "miss": 11004,
+        "pfread": 2766,
+        "hit": 23124,
+        "total": 13770
+      },
+      "sim": {
+        "miss": 10696,
+        "pfread": 2818,
+        "hit": 23432,
+        "total": 13514
+      },
+      "total_diff_pct": -1.86
+    },
+    {
+      "name": "cal_u16r4",
+      "config": {
+        "cache_slots": 16,
+        "prefetch_depth": 8,
+        "read_n": 4,
+        "unified": true
+      },
+      "runtime": {
+        "steps": 79,
+        "miss": 10012,
+        "pfread": 3991,
+        "hit": 24116,
+        "total": 14003
+      },
+      "sim": {
+        "miss": 9590,
+        "pfread": 4109,
+        "hit": 24538,
+        "total": 13699
+      },
+      "total_diff_pct": -2.17
+    }
+  ]
+}

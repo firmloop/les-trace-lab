@@ -1,0 +1,379 @@
+{
+  "traces": [
+    {
+      "trace": "data/real/zh_intro.sweep.log",
+      "decode_steps": 159,
+      "decode_records": 4293,
+      "prefill_records": 27,
+      "recall": 0.4931574656417424,
+      "precision": 0.9863149312834848,
+      "hit": 33874,
+      "used": 68688,
+      "sims": {
+        "unified_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 41688,
+          "prefetch_hits": 9236,
+          "demand_reads": 17764,
+          "prefetch_reads": 9436,
+          "prefetch_waste": 200,
+          "total_reads": 27200
+        },
+        "baseline_c24": {
+          "unique_used": 68688,
+          "cache_hits": 42850,
+          "prefetch_hits": 0,
+          "demand_reads": 25838,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 25838
+        },
+        "partitioned_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 28434,
+          "prefetch_hits": 22296,
+          "demand_reads": 17958,
+          "prefetch_reads": 9565,
+          "prefetch_waste": 47,
+          "total_reads": 27523
+        },
+        "partitioned_base_c16": {
+          "unique_used": 68688,
+          "cache_hits": 34806,
+          "prefetch_hits": 0,
+          "demand_reads": 33882,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 33882
+        },
+        "partitioned_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 38763,
+          "prefetch_hits": 12560,
+          "demand_reads": 17365,
+          "prefetch_reads": 6958,
+          "prefetch_waste": 33,
+          "total_reads": 24323
+        },
+        "unified_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 45041,
+          "prefetch_hits": 7169,
+          "demand_reads": 16478,
+          "prefetch_reads": 7286,
+          "prefetch_waste": 117,
+          "total_reads": 23764
+        },
+        "baseline_c28": {
+          "unique_used": 68688,
+          "cache_hits": 45773,
+          "prefetch_hits": 0,
+          "demand_reads": 22915,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 22915
+        }
+      }
+    },
+    {
+      "trace": "data/real/py_fib.sweep.log",
+      "decode_steps": 159,
+      "decode_records": 4293,
+      "prefill_records": 27,
+      "recall": 0.49184719310505476,
+      "precision": 0.9836943862101095,
+      "hit": 33784,
+      "used": 68688,
+      "sims": {
+        "unified_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 34769,
+          "prefetch_hits": 12911,
+          "demand_reads": 21008,
+          "prefetch_reads": 13184,
+          "prefetch_waste": 273,
+          "total_reads": 34192
+        },
+        "baseline_c24": {
+          "unique_used": 68688,
+          "cache_hits": 36162,
+          "prefetch_hits": 0,
+          "demand_reads": 32526,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 32526
+        },
+        "partitioned_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 24105,
+          "prefetch_hits": 23533,
+          "demand_reads": 21050,
+          "prefetch_reads": 13205,
+          "prefetch_waste": 62,
+          "total_reads": 34255
+        },
+        "partitioned_base_c16": {
+          "unique_used": 68688,
+          "cache_hits": 29905,
+          "prefetch_hits": 0,
+          "demand_reads": 38783,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 38783
+        },
+        "partitioned_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 32928,
+          "prefetch_hits": 14413,
+          "demand_reads": 21347,
+          "prefetch_reads": 9612,
+          "prefetch_waste": 71,
+          "total_reads": 30959
+        },
+        "unified_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 37936,
+          "prefetch_hits": 10344,
+          "demand_reads": 20408,
+          "prefetch_reads": 10518,
+          "prefetch_waste": 174,
+          "total_reads": 30926
+        },
+        "baseline_c28": {
+          "unique_used": 68688,
+          "cache_hits": 38971,
+          "prefetch_hits": 0,
+          "demand_reads": 29717,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 29717
+        }
+      }
+    },
+    {
+      "trace": "data/real/zh_math.sweep.log",
+      "decode_steps": 159,
+      "decode_records": 4293,
+      "prefill_records": 27,
+      "recall": 0.49276438388073607,
+      "precision": 0.9855287677614721,
+      "hit": 33847,
+      "used": 68688,
+      "sims": {
+        "unified_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 40742,
+          "prefetch_hits": 9836,
+          "demand_reads": 18110,
+          "prefetch_reads": 10042,
+          "prefetch_waste": 206,
+          "total_reads": 28152
+        },
+        "baseline_c24": {
+          "unique_used": 68688,
+          "cache_hits": 41922,
+          "prefetch_hits": 0,
+          "demand_reads": 26766,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 26766
+        },
+        "partitioned_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 28133,
+          "prefetch_hits": 22259,
+          "demand_reads": 18296,
+          "prefetch_reads": 10056,
+          "prefetch_waste": 35,
+          "total_reads": 28352
+        },
+        "partitioned_base_c16": {
+          "unique_used": 68688,
+          "cache_hits": 34893,
+          "prefetch_hits": 0,
+          "demand_reads": 33795,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 33795
+        },
+        "partitioned_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 38342,
+          "prefetch_hits": 13079,
+          "demand_reads": 17267,
+          "prefetch_reads": 7575,
+          "prefetch_waste": 57,
+          "total_reads": 24842
+        },
+        "unified_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 44098,
+          "prefetch_hits": 7871,
+          "demand_reads": 16719,
+          "prefetch_reads": 8021,
+          "prefetch_waste": 150,
+          "total_reads": 24740
+        },
+        "baseline_c28": {
+          "unique_used": 68688,
+          "cache_hits": 44984,
+          "prefetch_hits": 0,
+          "demand_reads": 23704,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 23704
+        }
+      }
+    },
+    {
+      "trace": "data/real/en_moe.sweep.log",
+      "decode_steps": 159,
+      "decode_records": 4293,
+      "prefill_records": 27,
+      "recall": 0.4886734218495225,
+      "precision": 0.977346843699045,
+      "hit": 33566,
+      "used": 68688,
+      "sims": {
+        "unified_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 34710,
+          "prefetch_hits": 12814,
+          "demand_reads": 21164,
+          "prefetch_reads": 13139,
+          "prefetch_waste": 325,
+          "total_reads": 34303
+        },
+        "baseline_c24": {
+          "unique_used": 68688,
+          "cache_hits": 36152,
+          "prefetch_hits": 0,
+          "demand_reads": 32536,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 32536
+        },
+        "partitioned_c16_k8": {
+          "unique_used": 68688,
+          "cache_hits": 23739,
+          "prefetch_hits": 23625,
+          "demand_reads": 21324,
+          "prefetch_reads": 13241,
+          "prefetch_waste": 85,
+          "total_reads": 34565
+        },
+        "partitioned_base_c16": {
+          "unique_used": 68688,
+          "cache_hits": 29420,
+          "prefetch_hits": 0,
+          "demand_reads": 39268,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 39268
+        },
+        "partitioned_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 32674,
+          "prefetch_hits": 14313,
+          "demand_reads": 21701,
+          "prefetch_reads": 9356,
+          "prefetch_waste": 70,
+          "total_reads": 31057
+        },
+        "unified_c24_k4": {
+          "unique_used": 68688,
+          "cache_hits": 38131,
+          "prefetch_hits": 9946,
+          "demand_reads": 20611,
+          "prefetch_reads": 10166,
+          "prefetch_waste": 220,
+          "total_reads": 30777
+        },
+        "baseline_c28": {
+          "unique_used": 68688,
+          "cache_hits": 39163,
+          "prefetch_hits": 0,
+          "demand_reads": 29525,
+          "prefetch_reads": 0,
+          "prefetch_waste": 0,
+          "total_reads": 29525
+        }
+      }
+    }
+  ],
+  "aggregate_prediction": {
+    "decode_steps": 636,
+    "decode_records": 17172,
+    "used": 274752,
+    "predicted": 137376,
+    "hits": 135071,
+    "recall": 0.49161061611926393,
+    "precision": 0.9832212322385279
+  },
+  "aggregate_simulations": {
+    "unified_c16_k8": {
+      "unique_used": 274752,
+      "cache_hits": 151909,
+      "prefetch_hits": 44797,
+      "demand_reads": 78046,
+      "prefetch_reads": 45801,
+      "prefetch_waste": 1004,
+      "total_reads": 123847
+    },
+    "baseline_c24": {
+      "unique_used": 274752,
+      "cache_hits": 157086,
+      "prefetch_hits": 0,
+      "demand_reads": 117666,
+      "prefetch_reads": 0,
+      "prefetch_waste": 0,
+      "total_reads": 117666
+    },
+    "partitioned_c16_k8": {
+      "unique_used": 274752,
+      "cache_hits": 104411,
+      "prefetch_hits": 91713,
+      "demand_reads": 78628,
+      "prefetch_reads": 46067,
+      "prefetch_waste": 229,
+      "total_reads": 124695
+    },
+    "partitioned_base_c16": {
+      "unique_used": 274752,
+      "cache_hits": 129024,
+      "prefetch_hits": 0,
+      "demand_reads": 145728,
+      "prefetch_reads": 0,
+      "prefetch_waste": 0,
+      "total_reads": 145728
+    },
+    "partitioned_c24_k4": {
+      "unique_used": 274752,
+      "cache_hits": 142707,
+      "prefetch_hits": 54365,
+      "demand_reads": 77680,
+      "prefetch_reads": 33501,
+      "prefetch_waste": 231,
+      "total_reads": 111181
+    },
+    "unified_c24_k4": {
+      "unique_used": 274752,
+      "cache_hits": 165206,
+      "prefetch_hits": 35330,
+      "demand_reads": 74216,
+      "prefetch_reads": 35991,
+      "prefetch_waste": 661,
+      "total_reads": 110207
+    },
+    "baseline_c28": {
+      "unique_used": 274752,
+      "cache_hits": 168891,
+      "prefetch_hits": 0,
+      "demand_reads": 105861,
+      "prefetch_reads": 0,
+      "prefetch_waste": 0,
+      "total_reads": 105861
+    }
+  },
+  "bytes_per_expert": 1351680
+}
