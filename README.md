@@ -1,5 +1,11 @@
 # les-trace-lab：MoE 专家流式调度的离线仿真与真实 trace 起点
 
+[![GitHub](https://img.shields.io/badge/GitHub-firmloop%2Fles--trace--lab-181717?logo=github)](https://github.com/firmloop/les-trace-lab)
+[![ModelScope](https://img.shields.io/badge/ModelScope-技术文章-624aff)](https://modelscope.cn/posts/441972)
+
+- GitHub 仓库：https://github.com/firmloop/les-trace-lab
+- 魔搭社区文章（含实验总结与复现入口）：https://modelscope.cn/posts/441972
+
 这是为 **魔搭 AI 公开赛 2027 主选课题 7.3「端侧 MoE 专家流式推理软硬协同优化」** 建的可复现代码。当前已完成：
 
 - 离线解析与近似仿真工具（合成 trace 验证）；
@@ -196,7 +202,7 @@ unified c=2 K=2: unique_used=48, demand_reads=12, cache_hits=35,
 - 已按 GGUF 元数据核对 `bytes_per_expert = 1,351,680 B`；尚未对文件做哈希写入文档。
 - 实机运行仍只是 trace 采集和计数校准（4 线程 CPU 约 5.8–6.8 token/s，`--moe-slot-bank 32` 共享 bank）；已在 6 组配置 × 79 步上把 `miss + pfread` 对齐到 ≤2.2%，但还没做端侧延迟/带宽实测，也没验证更多提示和更长序列。
 - 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。
-- 尚未发布公开 GitHub 仓库/魔搭社区文章，也没有最终 demo 视频/线上提交记录。
+- 已发布公开 GitHub 仓库与魔搭社区文章并互相挂链；尚未制作在线创空间 Demo、视频或最终赛题提交记录。
 
 ## 下一步
 
