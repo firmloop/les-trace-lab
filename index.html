@@ -145,6 +145,7 @@
       <a href="https://modelscope.cn/posts/441972" target="_blank" rel="noopener">魔搭文章</a>
       <a href="#explorer">Pareto 探索</a>
       <a href="#multibudget">多预算</a>
+      <a href="#top16">Top-16</a>
       <a href="#calibration">实机校准</a>
       <a href="#speed">速度复测</a>
       <a href="#traces">真实 trace</a>
@@ -170,8 +171,8 @@
     <div class="stat-row">
       <div class="stat"><b>6 组 × 79 步</b><small>实机计数器校准，总读取偏差 ≤ 2.17%</small></div>
       <div class="stat"><b>17,172</b><small>真实路由层记录（4 条提示 × 159 decode 步）</small></div>
-      <div class="stat"><b>0.4916</b><small>真实训练预测头加权 recall；precision 0.9832</small></div>
-      <div class="stat"><b>16 passed</b><small>pytest 回归测试，纯 Python 标准库仿真器</small></div>
+      <div class="stat"><b>0.8468</b><small>top-16 预测召回率；precision 0.8470（top-8 为 0.4916 / 0.9832）</small></div>
+      <div class="stat"><b>18 passed</b><small>pytest 回归测试，纯 Python 标准库仿真器</small></div>
     </div>
   </header>
 
@@ -269,6 +270,26 @@
     </div>
     <div class="callout" style="margin-top:14px">
       <b>怎么读：</b>按最低 demand 选出的最佳点自然使用最大 <code>read_n</code>（预读越多阻塞越少，但总读取越高）。<code>read_n</code> 是从 1 到 K 的连续旋钮：如 B=24 时 read_n=1/2/4/8 对应 demand −10.8%/−19.2%/−29.1%/−33.7%，total +1.6%/+3.0%/+4.5%/+5.3%。统一窗口与分区暂存的最佳 demand 很接近；分区通常 waste 更低，但 total_reads 略高。
+    </div>
+  </section>
+
+  <section id="top16">
+    <h2>Top-16 预测束：更宽的候选，换来更低的阻塞读取</h2>
+    <p class="section-sub">仅把运行时 <code>LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH</code> 从 8 改为 16（不改模型），预测头直接输出 16 个候选；另采 4 条提示 × 159 个 decode 步的真实 trace。top-16 的 recall/precision 为 0.8468/0.8470，top-12 为 0.7028/0.9373，top-8 为 0.4915/0.9832。下表均在同一总内存 B=32、<code>seed_from_prefill=True</code> 下比较。</p>
+    <div class="panel table-scroll">
+      <table>
+        <thead><tr><th>配置</th><th>demand_reads</th><th>total_reads</th><th>相对纯缓存 demand</th><th>相对旧 top-8 最低 demand 点</th></tr></thead>
+        <tbody>
+          <tr><td>纯缓存 c=32, K=0</td><td>95,364</td><td>95,364</td><td>—</td><td>—</td></tr>
+          <tr><td>旧 top-8 c=24, K=8, read_n=8</td><td>63,163</td><td>99,559</td><td>−33.8%</td><td>基线</td></tr>
+          <tr><td>top-16 c=16, K=16, read_n=4</td><td>47,646</td><td>104,806</td><td>−50.0%</td><td>−24.6%（total +5.3%）</td></tr>
+          <tr><td>top-16 c=16, K=16, read_n=8</td><td>30,502</td><td>113,305</td><td>−68.0%</td><td>−51.7%（total +13.8%）</td></tr>
+          <tr><td>top-16 c=16, K=16, read_n=16</td><td>26,668</td><td>116,867</td><td>−72.0%</td><td>−57.8%（total +17.4%）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <b>运行时计数校准（4×159 步）：</b>实机总读取 118,789，离线仿真 118,389，总 I/O 偏差仅 −0.34%（各提示 −1.22%～+0.19%）；但 demand miss 高于仿真、pfread 低于仿真（pfskip=2,045），因为预取 worker 来不及时会退化为 demand miss，所以离线模型对齐的是总 I/O 量，不是关键路径等待。另：严格同容量的 <code>predict_only</code> 预测淘汰保护只省 76 次 demand_reads（−0.06%），此前 19.3% 的降幅几乎都来自 K=8 扩窗口。
     </div>
   </section>
 
