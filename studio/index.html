@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>les-trace-lab · 端侧 MoE 专家流式读取离线仿真</title>
+<meta name="description" content="魔搭 AI 公开赛 2027 课题 7.3：基于 MiniCPM5 真实路由 trace 与 llama.cpp-omni 实机计数器校准的端侧 MoE 专家缓存/预取离线仿真器。">
+<style>
+  :root {
+    --bg: #07111f;
+    --bg2: #0b1730;
+    --card: rgba(255,255,255,.045);
+    --card2: rgba(255,255,255,.075);
+    --line: rgba(148,197,255,.16);
+    --text: #e8f0fb;
+    --muted: #9db0c9;
+    --cyan: #5eead4;
+    --blue: #60a5fa;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+    --pink: #fb7185;
+    --good: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 520px at 15% -10%, rgba(37,99,235,.28), transparent 60%),
+      radial-gradient(900px 520px at 92% 8%, rgba(124,58,237,.22), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .brand { font-weight: 800; letter-spacing: .03em; font-size: 18px; }
+  .brand span { color: var(--cyan); }
+  .navlinks { display: flex; gap: 18px; font-size: 14px; flex-wrap: wrap; }
+  .navlinks a { color: var(--muted); }
+  .navlinks a:hover { color: var(--text); }
+  .hero { padding: 54px 0 36px; }
+  .hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 38px; align-items: center; }
+  .eyebrow {
+    display: inline-block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--cyan); background: rgba(94,234,212,.08); border: 1px solid rgba(94,234,212,.22);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(34px, 4.4vw, 56px); line-height: 1.14; margin: 0 0 18px; letter-spacing: -.02em; }
+  h1 span { background: linear-gradient(95deg, var(--cyan), var(--blue) 45%, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: #c3d3e8; font-size: 17px; margin: 0 0 24px; max-width: 620px; }
+  .buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 14px; font-weight: 600;
+  }
+  .btn:hover { background: var(--card2); text-decoration: none; border-color: rgba(94,234,212,.35); }
+  .btn.primary { background: linear-gradient(100deg, rgba(94,234,212,.18), rgba(96,165,250,.2)); border-color: rgba(94,234,212,.45); }
+  .hero-art { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0,0,0,.38); background: #081326; }
+  .hero-art img { display: block; width: 100%; height: auto; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+  }
+  .stat b { display: block; font-size: 26px; letter-spacing: -.01em; color: #fff; line-height: 1.25; }
+  .stat small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 5px; }
+  section { padding: 44px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  h2 { font-size: clamp(23px, 2.5vw, 31px); margin: 0 0 10px; letter-spacing: -.01em; }
+  h3 { font-size: 17px; margin: 0 0 10px; }
+  .section-sub { color: var(--muted); margin: 0 0 22px; max-width: 880px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .explorer-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 18px; align-items: start; }
+  .controls { display: grid; gap: 16px; }
+  .ctrl-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); margin-bottom: 7px; }
+  .ctrl-label strong { color: var(--text); font-size: 14px; }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .segmented button {
+    background: rgba(255,255,255,.035); border: 1px solid var(--line); color: var(--muted);
+    padding: 9px 10px; border-radius: 10px; font-size: 13.5px; cursor: pointer; font-weight: 600;
+  }
+  .segmented button.active { background: rgba(94,234,212,.13); color: #fff; border-color: rgba(94,234,212,.45); }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric { background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 12px 13px; }
+  .metric .k { font-size: 12px; color: var(--muted); }
+  .metric .v { font-size: 22px; font-weight: 800; margin-top: 2px; letter-spacing: -.01em; }
+  .metric .d { font-size: 12px; margin-top: 3px; }
+  .delta-good { color: var(--good); }
+  .delta-warn { color: var(--amber); }
+  .delta-muted { color: var(--muted); }
+  .bars { margin-top: 4px; display: grid; gap: 12px; }
+  .bar-row .bar-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .bar-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,.07); position: relative; overflow: visible; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .bar-base { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgba(251,113,133,.85); }
+  .chart-panel { position: relative; }
+  .chart-panel svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .callout { border-left: 3px solid var(--cyan); background: rgba(94,234,212,.06); padding: 12px 15px; border-radius: 0 10px 10px 0; color: #cfe4f7; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+  th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
+  tbody tr:hover { background: rgba(255,255,255,.035); }
+  .table-scroll { overflow-x: auto; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--cyan); font-size: 13.5px; }
+  .foot { padding: 30px 0 44px; border-top: 1px solid rgba(255,255,255,.07); color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; border: 1px solid rgba(52,211,153,.35); color: var(--good); background: rgba(52,211,153,.08); white-space: nowrap; }
+  .pill.bad { border-color: rgba(251,113,133,.35); color: var(--pink); background: rgba(251,113,133,.08); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .step .n { display: inline-flex; width: 25px; height: 25px; align-items: center; justify-content: center; border-radius: 8px; background: rgba(96,165,250,.16); color: #bfdbfe; font-weight: 800; font-size: 12px; margin-bottom: 8px; }
+  .step p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  ul.clean { margin: 0; padding-left: 18px; color: #c6d5e8; font-size: 14px; }
+  ul.clean li { margin-bottom: 7px; }
+  @media (max-width: 900px) {
+    .hero-grid, .explorer-grid, .two-col { grid-template-columns: 1fr; }
+    .stat-row { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .hero { padding-top: 32px; }
+  }
+  @media (max-width: 520px) {
+    .stat-row, .metric-grid { grid-template-columns: 1fr; }
+    .navlinks { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand">les-trace<span>-lab</span></div>
+    <div class="navlinks">
+      <a href="https://github.com/firmloop/les-trace-lab" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://modelscope.cn/posts/441972" target="_blank" rel="noopener">魔搭文章</a>
+      <a href="#explorer">Pareto 探索</a>
+      <a href="#calibration">实机校准</a>
+      <a href="#traces">真实 trace</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">ModelScope AI 公开赛 2027 · 方向七 · 课题 7.3</div>
+        <h1>端侧 MoE 专家流式读取<br><span>可校准离线仿真器</span></h1>
+        <p class="lead">在有限内存中按需读取专家权重时，关键路径上真正阻塞的是 demand miss；预取可以把一部分读取提前，但会增加总读取量。les-trace-lab 用 MiniCPM5 的真实路由 trace 与 llama.cpp-omni 运行时计数器校准仿真器，把缓存、预取与 <code>read_n</code> 策略的权衡量化出来。</p>
+        <div class="buttons">
+          <a class="btn primary" href="https://github.com/firmloop/les-trace-lab" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a class="btn" href="https://modelscope.cn/posts/441972" target="_blank" rel="noopener">魔搭技术文章</a>
+          <a class="btn" href="#calibration">查看校准表</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <img src="cover.jpg" alt="les-trace-lab 项目封面：MoE 专家块与缓存管道">
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><b>6 组 × 79 步</b><small>实机计数器校准，总读取偏差 ≤ 2.17%</small></div>
+      <div class="stat"><b>17,172</b><small>真实路由层记录（4 条提示 × 159 decode 步）</small></div>
+      <div class="stat"><b>0.4916</b><small>真实训练预测头加权 recall；precision 0.9832</small></div>
+      <div class="stat"><b>16 passed</b><small>pytest 回归测试，纯 Python 标准库仿真器</small></div>
+    </div>
+  </header>
+
+  <section id="explorer">
+    <h2>固定总内存 B = 24：探索缓存 / 预取 / read_n 的 Pareto</h2>
+    <p class="section-sub">扫描数据来自真实 trace 的校准仿真。总内存 = 缓存槽 c + 预取深度 K = 24；拖动 <code>read_n</code> 与 <code>cache_slots</code>，或直接点击右侧散点。所有点都相对同一基线：c=24 纯缓存，关键路径读取 117,666。</p>
+    <div class="explorer-grid">
+      <div class="panel">
+        <div class="controls">
+          <div>
+            <div class="ctrl-label"><span>预取模式</span><strong id="modeText">统一窗口</strong></div>
+            <div class="segmented" id="modeSeg">
+              <button data-mode="unified" class="active">统一窗口</button>
+              <button data-mode="partitioned">分区暂存</button>
+            </div>
+          </div>
+          <div>
+            <div class="ctrl-label"><span>每次预读专家数 <code>read_n</code></span><strong id="rnText">1</strong></div>
+            <input id="rnSlider" type="range" min="1" max="8" step="1" value="1">
+          </div>
+          <div>
+            <div class="ctrl-label"><span>缓存槽 <code>c</code>（K = 24 − c）</span><strong id="cText">c=16 · K=8</strong></div>
+            <input id="cSlider" type="range" min="16" max="23" step="1" value="16">
+          </div>
+          <div class="hint" id="policyText"></div>
+        </div>
+
+        <div class="metric-grid" style="margin-top:16px">
+          <div class="metric">
+            <div class="k">关键路径阻塞读取 demand_reads</div>
+            <div class="v" id="demandVal">—</div>
+            <div class="d" id="demandDelta">—</div>
+          </div>
+          <div class="metric">
+            <div class="k">总读取 total_reads</div>
+            <div class="v" id="totalVal">—</div>
+            <div class="d" id="totalDelta">—</div>
+          </div>
+          <div class="metric">
+            <div class="k">预取读取 prefetch_reads</div>
+            <div class="v" id="pfVal">—</div>
+            <div class="d delta-muted" id="pfShare">—</div>
+          </div>
+          <div class="metric">
+            <div class="k">预取浪费 prefetch_waste</div>
+            <div class="v" id="wasteVal">—</div>
+            <div class="d delta-muted">本层预取成功但本层未立即用到</div>
+          </div>
+        </div>
+
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-head"><span>demand_reads vs 基线 117,666</span><span id="demandBarPct">—</span></div>
+            <div class="bar-track"><div class="bar-fill" id="demandBar" style="background:linear-gradient(90deg,#5eead4,#60a5fa)"></div><div class="bar-base" style="left:85.8%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span>total_reads vs 基线 117,666</span><span id="totalBarPct">—</span></div>
+            <div class="bar-track"><div class="bar-fill" id="totalBar" style="background:linear-gradient(90deg,#a78bfa,#fb7185)"></div><div class="bar-base" style="left:85.8%"></div></div>
+          </div>
+        </div>
+        <div class="hint">红竖线为基线位置；条形长度以 137,000 为满格。预取总读取变高不代表端到端一定变慢：重叠与真实 pread 延迟尚未在这套离线模型中测量。</div>
+      </div>
+
+      <div class="panel chart-panel">
+        <h3>50 个扫描点：越靠左下越省读取</h3>
+        <svg id="scatter" viewBox="0 0 720 430" role="img" aria-label="固定内存预算 24 的 demand 与 total 读取散点图"></svg>
+        <div class="legend">
+          <span><i style="background:#60a5fa"></i>统一窗口预取</span>
+          <span><i style="background:#fbbf24"></i>分区暂存预取</span>
+          <span><i style="background:#fb7185;border-radius:2px"></i>基线 c=24 纯缓存</span>
+          <span style="margin-left:auto">点击圆点切换下方策略指标</span>
+        </div>
+      </div>
+    </div>
+    <details>
+      <summary>展开全部 50 个扫描点表格（mode / c / K / read_n / 各项读取）</summary>
+      <div class="panel table-scroll" style="margin-top:10px">
+        <table id="allTable">
+          <thead><tr><th>模式</th><th>c</th><th>K</th><th>read_n</th><th>demand</th><th>prefetch</th><th>waste</th><th>total</th><th>demand Δ</th><th>total Δ</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="calibration">
+    <h2>实机计数器校准：6 组 × 79 个 decode 步</h2>
+    <p class="section-sub">使用 llama.cpp-omni 运行时日志中的 <code>[les] decode</code> 计数，对比离线仿真器的 miss + pread 总读取。6 组配置总读取偏差全部 ≤ 2.17%，无预取 c=16 完全一致。</p>
+    <div class="panel table-scroll">
+      <table id="calTable">
+        <thead><tr><th>配置</th><th>实机 miss</th><th>实机 pfread</th><th>实机 total</th><th>仿真 total</th><th>偏差</th><th>判定</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint">口径：离线仿真 <code>seed_from_prefill=False</code>；运行时 <code>total = miss + pfread</code>（miss 即阻塞 demand 读取）；日志取自同一短提示，不包含端侧真实 pread 延迟。</p>
+  </section>
+
+  <section id="traces">
+    <h2>4 条真实训练预测头 trace 的公平对比</h2>
+    <p class="section-sub">636 个 decode 步、17,172 条层记录；加权预测 recall 0.4916、precision 0.9832。下表的“同容量基线”严格按总内存对齐：<code>c=16, K=8</code> 对比 <code>c=24</code>；<code>c=24, K=4</code> 对比 <code>c=28</code>。</p>
+
+    <div class="stat-row" style="margin:0 0 18px; grid-template-columns: repeat(4, 1fr)">
+      <div class="stat"><b>636</b><small>decode 步（4 条提示）</small></div>
+      <div class="stat"><b>17,172</b><small>逐层路由记录</small></div>
+      <div class="stat"><b>0.4916</b><small>加权 recall</small></div>
+      <div class="stat"><b>0.9832</b><small>加权 precision</small></div>
+    </div>
+
+    <div class="panel table-scroll">
+      <table id="realTable">
+        <thead><tr><th>策略</th><th>总内存</th><th>demand_reads</th><th>prefetch_reads</th><th>total_reads</th><th>demand Δ</th><th>total Δ</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint">同总内存下，预取的 total_reads 必然高于纯缓存，但显著降低关键路径阻塞 demand_reads；分区暂存能把 prefetch_waste 从统一窗口的约 1,000 降到约 200，但在当前 trace 上的总读取没有优于统一窗口。</p>
+
+    <div class="panel table-scroll" style="margin-top:16px">
+      <h3>逐提示明细</h3>
+      <table id="traceTable">
+        <thead><tr><th>提示</th><th>decode 步</th><th>recall</th><th>precision</th><th>c24 total</th><th>统一 c16K8 total</th><th>demand 降幅</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="method">
+    <h2>方法与边界</h2>
+    <div class="steps">
+      <div class="step">
+        <span class="n">01</span>
+        <h3>真实 trace</h3>
+        <p>用 MiniCPM5-15B-A2.5B Q3_gud-LCO GGUF 在 llama.cpp-omni 上运行 4 条提示，记录每层 160 个专家中 top-16 的真实路由与训练预测头输出。</p>
+      </div>
+      <div class="step">
+        <span class="n">02</span>
+        <h3>逐字段仿真</h3>
+        <p>按运行时语义实现严格 LRU、层末所有使用槽位刷新年龄、分区持久暂存区、统一窗口预取、keep 保护以及先过滤已有预测再取 read_n 的规则。</p>
+      </div>
+      <div class="step">
+        <span class="n">03</span>
+        <h3>实机校准 + 扫描</h3>
+        <p>用 6 组真实计数器校准（总读取偏差 ≤ 2.17%），再做固定 B=24 的缓存/预取/read_n 帕累托扫描与同提示对照。</p>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:18px">
+      <b>边界：</b>这套离线仿真校准的是“读取次数”，不包含 pread 延迟、计算/IO 重叠、worker 竞争、共享 slot bank、投机批宽或端到端时延；因此结论只声明关键路径阻塞读取与总读取的权衡，不声明端到端加速。下一步是端侧延迟/带宽实测、更多提示与更长生成、按层自适应配额。
+    </div>
+  </section>
+
+  <div class="foot">
+    <div>les-trace-lab · MIT License · ModelScope AI 公开赛 2027 课题 7.3</div>
+    <div>
+      <a href="https://github.com/firmloop/les-trace-lab" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://modelscope.cn/posts/441972" target="_blank" rel="noopener">魔搭文章</a> ·
+      <a href="https://www.modelscope.cn/studios/firmloop/les-trace-lab" target="_blank" rel="noopener">创空间</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const BUDGET = {"budget": 24, "baseline": {"unique_used": 274752, "demand_reads": 117666, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 117666}, "rows": [{"mode": "partitioned", "cache_slots": 16, "prefetch_depth": 8, "read_n": 1, "unique_used": 274752, "demand_reads": 105615, "prefetch_reads": 14656, "prefetch_waste": 2, "total_reads": 120271, "demand_delta_pct": -10.2, "total_delta_pct": 2.2}, {"mode": "partitioned", "cache_slots": 17, "prefetch_depth": 7, "read_n": 1, "unique_used": 274752, "demand_reads": 105300, "prefetch_reads": 14669, "prefetch_waste": 2, "total_reads": 119969, "demand_delta_pct": -10.5, "total_delta_pct": 2.0}, {"mode": "partitioned", "cache_slots": 18, "prefetch_depth": 6, "read_n": 1, "unique_used": 274752, "demand_reads": 105026, "prefetch_reads": 14679, "prefetch_waste": 4, "total_reads": 119705, "demand_delta_pct": -10.7, "total_delta_pct": 1.7}, {"mode": "partitioned", "cache_slots": 19, "prefetch_depth": 5, "read_n": 1, "unique_used": 274752, "demand_reads": 104869, "prefetch_reads": 14698, "prefetch_waste": 6, "total_reads": 119567, "demand_delta_pct": -10.9, "total_delta_pct": 1.6}, {"mode": "partitioned", "cache_slots": 20, "prefetch_depth": 4, "read_n": 1, "unique_used": 274752, "demand_reads": 104887, "prefetch_reads": 14657, "prefetch_waste": 10, "total_reads": 119544, "demand_delta_pct": -10.9, "total_delta_pct": 1.6}, {"mode": "partitioned", "cache_slots": 21, "prefetch_depth": 3, "read_n": 1, "unique_used": 274752, "demand_reads": 105077, "prefetch_reads": 14563, "prefetch_waste": 18, "total_reads": 119640, "demand_delta_pct": -10.7, "total_delta_pct": 1.7}, {"mode": "partitioned", "cache_slots": 22, "prefetch_depth": 2, "read_n": 1, "unique_used": 274752, "demand_reads": 105888, "prefetch_reads": 13875, "prefetch_waste": 33, "total_reads": 119763, "demand_delta_pct": -10.0, "total_delta_pct": 1.8}, {"mode": "partitioned", "cache_slots": 23, "prefetch_depth": 1, "read_n": 1, "unique_used": 274752, "demand_reads": 109018, "prefetch_reads": 10207, "prefetch_waste": 56, "total_reads": 119225, "demand_delta_pct": -7.3, "total_delta_pct": 1.3}, {"mode": "partitioned", "cache_slots": 16, "prefetch_depth": 8, "read_n": 2, "unique_used": 274752, "demand_reads": 95234, "prefetch_reads": 26053, "prefetch_waste": 11, "total_reads": 121287, "demand_delta_pct": -19.1, "total_delta_pct": 3.1}, {"mode": "partitioned", "cache_slots": 17, "prefetch_depth": 7, "read_n": 2, "unique_used": 274752, "demand_reads": 95109, "prefetch_reads": 26089, "prefetch_waste": 15, "total_reads": 121198, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "partitioned", "cache_slots": 18, "prefetch_depth": 6, "read_n": 2, "unique_used": 274752, "demand_reads": 95043, "prefetch_reads": 26124, "prefetch_waste": 19, "total_reads": 121167, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "partitioned", "cache_slots": 19, "prefetch_depth": 5, "read_n": 2, "unique_used": 274752, "demand_reads": 95232, "prefetch_reads": 26145, "prefetch_waste": 30, "total_reads": 121377, "demand_delta_pct": -19.1, "total_delta_pct": 3.2}, {"mode": "partitioned", "cache_slots": 20, "prefetch_depth": 4, "read_n": 2, "unique_used": 274752, "demand_reads": 95643, "prefetch_reads": 25876, "prefetch_waste": 47, "total_reads": 121519, "demand_delta_pct": -18.7, "total_delta_pct": 3.3}, {"mode": "partitioned", "cache_slots": 21, "prefetch_depth": 3, "read_n": 2, "unique_used": 274752, "demand_reads": 96967, "prefetch_reads": 24424, "prefetch_waste": 76, "total_reads": 121391, "demand_delta_pct": -17.6, "total_delta_pct": 3.2}, {"mode": "partitioned", "cache_slots": 22, "prefetch_depth": 2, "read_n": 2, "unique_used": 274752, "demand_reads": 100807, "prefetch_reads": 19876, "prefetch_waste": 112, "total_reads": 120683, "demand_delta_pct": -14.3, "total_delta_pct": 2.6}, {"mode": "partitioned", "cache_slots": 21, "prefetch_depth": 3, "read_n": 3, "unique_used": 274752, "demand_reads": 93541, "prefetch_reads": 28564, "prefetch_waste": 159, "total_reads": 122105, "demand_delta_pct": -20.5, "total_delta_pct": 3.8}, {"mode": "partitioned", "cache_slots": 16, "prefetch_depth": 8, "read_n": 4, "unique_used": 274752, "demand_reads": 83764, "prefetch_reads": 39709, "prefetch_waste": 59, "total_reads": 123473, "demand_delta_pct": -28.8, "total_delta_pct": 4.9}, {"mode": "partitioned", "cache_slots": 17, "prefetch_depth": 7, "read_n": 4, "unique_used": 274752, "demand_reads": 83804, "prefetch_reads": 39900, "prefetch_waste": 82, "total_reads": 123704, "demand_delta_pct": -28.8, "total_delta_pct": 5.1}, {"mode": "partitioned", "cache_slots": 18, "prefetch_depth": 6, "read_n": 4, "unique_used": 274752, "demand_reads": 83960, "prefetch_reads": 39840, "prefetch_waste": 114, "total_reads": 123800, "demand_delta_pct": -28.6, "total_delta_pct": 5.2}, {"mode": "partitioned", "cache_slots": 19, "prefetch_depth": 5, "read_n": 4, "unique_used": 274752, "demand_reads": 84982, "prefetch_reads": 38892, "prefetch_waste": 151, "total_reads": 123874, "demand_delta_pct": -27.8, "total_delta_pct": 5.3}, {"mode": "partitioned", "cache_slots": 20, "prefetch_depth": 4, "read_n": 4, "unique_used": 274752, "demand_reads": 87711, "prefetch_reads": 35608, "prefetch_waste": 194, "total_reads": 123319, "demand_delta_pct": -25.5, "total_delta_pct": 4.8}, {"mode": "partitioned", "cache_slots": 19, "prefetch_depth": 5, "read_n": 5, "unique_used": 274752, "demand_reads": 83410, "prefetch_reads": 40798, "prefetch_waste": 231, "total_reads": 124208, "demand_delta_pct": -29.1, "total_delta_pct": 5.6}, {"mode": "partitioned", "cache_slots": 18, "prefetch_depth": 6, "read_n": 6, "unique_used": 274752, "demand_reads": 80568, "prefetch_reads": 44039, "prefetch_waste": 243, "total_reads": 124607, "demand_delta_pct": -31.5, "total_delta_pct": 5.9}, {"mode": "partitioned", "cache_slots": 17, "prefetch_depth": 7, "read_n": 7, "unique_used": 274752, "demand_reads": 79068, "prefetch_reads": 45695, "prefetch_waste": 241, "total_reads": 124763, "demand_delta_pct": -32.8, "total_delta_pct": 6.0}, {"mode": "partitioned", "cache_slots": 16, "prefetch_depth": 8, "read_n": 8, "unique_used": 274752, "demand_reads": 78628, "prefetch_reads": 46067, "prefetch_waste": 229, "total_reads": 124695, "demand_delta_pct": -33.2, "total_delta_pct": 6.0}, {"mode": "unified", "cache_slots": 16, "prefetch_depth": 8, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 17, "prefetch_depth": 7, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 18, "prefetch_depth": 6, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 19, "prefetch_depth": 5, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 20, "prefetch_depth": 4, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 21, "prefetch_depth": 3, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 22, "prefetch_depth": 2, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 23, "prefetch_depth": 1, "read_n": 1, "unique_used": 274752, "demand_reads": 104927, "prefetch_reads": 14621, "prefetch_waste": 110, "total_reads": 119548, "demand_delta_pct": -10.8, "total_delta_pct": 1.6}, {"mode": "unified", "cache_slots": 16, "prefetch_depth": 8, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 17, "prefetch_depth": 7, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 18, "prefetch_depth": 6, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 19, "prefetch_depth": 5, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 20, "prefetch_depth": 4, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 21, "prefetch_depth": 3, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 22, "prefetch_depth": 2, "read_n": 2, "unique_used": 274752, "demand_reads": 95089, "prefetch_reads": 26057, "prefetch_waste": 295, "total_reads": 121146, "demand_delta_pct": -19.2, "total_delta_pct": 3.0}, {"mode": "unified", "cache_slots": 21, "prefetch_depth": 3, "read_n": 3, "unique_used": 274752, "demand_reads": 88046, "prefetch_reads": 34227, "prefetch_waste": 487, "total_reads": 122273, "demand_delta_pct": -25.2, "total_delta_pct": 3.9}, {"mode": "unified", "cache_slots": 16, "prefetch_depth": 8, "read_n": 4, "unique_used": 274752, "demand_reads": 83374, "prefetch_reads": 39639, "prefetch_waste": 681, "total_reads": 123013, "demand_delta_pct": -29.1, "total_delta_pct": 4.5}, {"mode": "unified", "cache_slots": 17, "prefetch_depth": 7, "read_n": 4, "unique_used": 274752, "demand_reads": 83374, "prefetch_reads": 39639, "prefetch_waste": 681, "total_reads": 123013, "demand_delta_pct": -29.1, "total_delta_pct": 4.5}, {"mode": "unified", "cache_slots": 18, "prefetch_depth": 6, "read_n": 4, "unique_used": 274752, "demand_reads": 83374, "prefetch_reads": 39639, "prefetch_waste": 681, "total_reads": 123013, "demand_delta_pct": -29.1, "total_delta_pct": 4.5}, {"mode": "unified", "cache_slots": 19, "prefetch_depth": 5, "read_n": 4, "unique_used": 274752, "demand_reads": 83374, "prefetch_reads": 39639, "prefetch_waste": 681, "total_reads": 123013, "demand_delta_pct": -29.1, "total_delta_pct": 4.5}, {"mode": "unified", "cache_slots": 20, "prefetch_depth": 4, "read_n": 4, "unique_used": 274752, "demand_reads": 83374, "prefetch_reads": 39639, "prefetch_waste": 681, "total_reads": 123013, "demand_delta_pct": -29.1, "total_delta_pct": 4.5}, {"mode": "unified", "cache_slots": 19, "prefetch_depth": 5, "read_n": 5, "unique_used": 274752, "demand_reads": 80495, "prefetch_reads": 42947, "prefetch_waste": 824, "total_reads": 123442, "demand_delta_pct": -31.6, "total_delta_pct": 4.9}, {"mode": "unified", "cache_slots": 18, "prefetch_depth": 6, "read_n": 6, "unique_used": 274752, "demand_reads": 78958, "prefetch_reads": 44730, "prefetch_waste": 927, "total_reads": 123688, "demand_delta_pct": -32.9, "total_delta_pct": 5.1}, {"mode": "unified", "cache_slots": 17, "prefetch_depth": 7, "read_n": 7, "unique_used": 274752, "demand_reads": 78265, "prefetch_reads": 45542, "prefetch_waste": 983, "total_reads": 123807, "demand_delta_pct": -33.5, "total_delta_pct": 5.2}, {"mode": "unified", "cache_slots": 16, "prefetch_depth": 8, "read_n": 8, "unique_used": 274752, "demand_reads": 78046, "prefetch_reads": 45801, "prefetch_waste": 1004, "total_reads": 123847, "demand_delta_pct": -33.7, "total_delta_pct": 5.3}]};
+const CAL = {"steps": 79, "rows": [{"name": "cal_b16", "config": {"cache_slots": 16, "prefetch_depth": 0, "unified": true}, "runtime": {"steps": 79, "miss": 16964, "pfread": 0, "hit": 17164, "total": 16964}, "sim": {"miss": 16964, "pfread": 0, "hit": 17164, "total": 16964}, "total_diff_pct": 0.0}, {"name": "cal_b24", "config": {"cache_slots": 24, "prefetch_depth": 0, "unified": true}, "runtime": {"steps": 79, "miss": 13259, "pfread": 0, "hit": 20869, "total": 13259}, "sim": {"miss": 13105, "pfread": 0, "hit": 21023, "total": 13105}, "total_diff_pct": -1.16}, {"name": "cal_u16k8", "config": {"cache_slots": 16, "prefetch_depth": 8, "unified": true}, "runtime": {"steps": 79, "miss": 9202, "pfread": 4825, "hit": 24926, "total": 14027}, "sim": {"miss": 8969, "pfread": 4816, "hit": 25159, "total": 13785}, "total_diff_pct": -1.73}, {"name": "cal_p16k8", "config": {"cache_slots": 16, "prefetch_depth": 8, "unified": false}, "runtime": {"steps": 79, "miss": 9090, "pfread": 4951, "hit": 25038, "total": 14041}, "sim": {"miss": 9047, "pfread": 4813, "hit": 25081, "total": 13860}, "total_diff_pct": -1.29}, {"name": "cal_u16r2", "config": {"cache_slots": 16, "prefetch_depth": 8, "read_n": 2, "unified": true}, "runtime": {"steps": 79, "miss": 11004, "pfread": 2766, "hit": 23124, "total": 13770}, "sim": {"miss": 10696, "pfread": 2818, "hit": 23432, "total": 13514}, "total_diff_pct": -1.86}, {"name": "cal_u16r4", "config": {"cache_slots": 16, "prefetch_depth": 8, "read_n": 4, "unified": true}, "runtime": {"steps": 79, "miss": 10012, "pfread": 3991, "hit": 24116, "total": 14003}, "sim": {"miss": 9590, "pfread": 4109, "hit": 24538, "total": 13699}, "total_diff_pct": -2.17}]};
+const REAL = {"traces": [{"trace": "data/real/zh_intro.sweep.log", "decode_steps": 159, "decode_records": 4293, "prefill_records": 27, "recall": 0.4931574656417424, "precision": 0.9863149312834848, "hit": 33874, "used": 68688, "sims": {"unified_c16_k8": {"unique_used": 68688, "cache_hits": 41688, "prefetch_hits": 9236, "demand_reads": 17764, "prefetch_reads": 9436, "prefetch_waste": 200, "total_reads": 27200}, "baseline_c24": {"unique_used": 68688, "cache_hits": 42850, "prefetch_hits": 0, "demand_reads": 25838, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 25838}, "partitioned_c16_k8": {"unique_used": 68688, "cache_hits": 28434, "prefetch_hits": 22296, "demand_reads": 17958, "prefetch_reads": 9565, "prefetch_waste": 47, "total_reads": 27523}, "partitioned_base_c16": {"unique_used": 68688, "cache_hits": 34806, "prefetch_hits": 0, "demand_reads": 33882, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 33882}, "partitioned_c24_k4": {"unique_used": 68688, "cache_hits": 38763, "prefetch_hits": 12560, "demand_reads": 17365, "prefetch_reads": 6958, "prefetch_waste": 33, "total_reads": 24323}, "unified_c24_k4": {"unique_used": 68688, "cache_hits": 45041, "prefetch_hits": 7169, "demand_reads": 16478, "prefetch_reads": 7286, "prefetch_waste": 117, "total_reads": 23764}, "baseline_c28": {"unique_used": 68688, "cache_hits": 45773, "prefetch_hits": 0, "demand_reads": 22915, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 22915}}}, {"trace": "data/real/py_fib.sweep.log", "decode_steps": 159, "decode_records": 4293, "prefill_records": 27, "recall": 0.49184719310505476, "precision": 0.9836943862101095, "hit": 33784, "used": 68688, "sims": {"unified_c16_k8": {"unique_used": 68688, "cache_hits": 34769, "prefetch_hits": 12911, "demand_reads": 21008, "prefetch_reads": 13184, "prefetch_waste": 273, "total_reads": 34192}, "baseline_c24": {"unique_used": 68688, "cache_hits": 36162, "prefetch_hits": 0, "demand_reads": 32526, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 32526}, "partitioned_c16_k8": {"unique_used": 68688, "cache_hits": 24105, "prefetch_hits": 23533, "demand_reads": 21050, "prefetch_reads": 13205, "prefetch_waste": 62, "total_reads": 34255}, "partitioned_base_c16": {"unique_used": 68688, "cache_hits": 29905, "prefetch_hits": 0, "demand_reads": 38783, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 38783}, "partitioned_c24_k4": {"unique_used": 68688, "cache_hits": 32928, "prefetch_hits": 14413, "demand_reads": 21347, "prefetch_reads": 9612, "prefetch_waste": 71, "total_reads": 30959}, "unified_c24_k4": {"unique_used": 68688, "cache_hits": 37936, "prefetch_hits": 10344, "demand_reads": 20408, "prefetch_reads": 10518, "prefetch_waste": 174, "total_reads": 30926}, "baseline_c28": {"unique_used": 68688, "cache_hits": 38971, "prefetch_hits": 0, "demand_reads": 29717, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 29717}}}, {"trace": "data/real/zh_math.sweep.log", "decode_steps": 159, "decode_records": 4293, "prefill_records": 27, "recall": 0.49276438388073607, "precision": 0.9855287677614721, "hit": 33847, "used": 68688, "sims": {"unified_c16_k8": {"unique_used": 68688, "cache_hits": 40742, "prefetch_hits": 9836, "demand_reads": 18110, "prefetch_reads": 10042, "prefetch_waste": 206, "total_reads": 28152}, "baseline_c24": {"unique_used": 68688, "cache_hits": 41922, "prefetch_hits": 0, "demand_reads": 26766, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 26766}, "partitioned_c16_k8": {"unique_used": 68688, "cache_hits": 28133, "prefetch_hits": 22259, "demand_reads": 18296, "prefetch_reads": 10056, "prefetch_waste": 35, "total_reads": 28352}, "partitioned_base_c16": {"unique_used": 68688, "cache_hits": 34893, "prefetch_hits": 0, "demand_reads": 33795, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 33795}, "partitioned_c24_k4": {"unique_used": 68688, "cache_hits": 38342, "prefetch_hits": 13079, "demand_reads": 17267, "prefetch_reads": 7575, "prefetch_waste": 57, "total_reads": 24842}, "unified_c24_k4": {"unique_used": 68688, "cache_hits": 44098, "prefetch_hits": 7871, "demand_reads": 16719, "prefetch_reads": 8021, "prefetch_waste": 150, "total_reads": 24740}, "baseline_c28": {"unique_used": 68688, "cache_hits": 44984, "prefetch_hits": 0, "demand_reads": 23704, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 23704}}}, {"trace": "data/real/en_moe.sweep.log", "decode_steps": 159, "decode_records": 4293, "prefill_records": 27, "recall": 0.4886734218495225, "precision": 0.977346843699045, "hit": 33566, "used": 68688, "sims": {"unified_c16_k8": {"unique_used": 68688, "cache_hits": 34710, "prefetch_hits": 12814, "demand_reads": 21164, "prefetch_reads": 13139, "prefetch_waste": 325, "total_reads": 34303}, "baseline_c24": {"unique_used": 68688, "cache_hits": 36152, "prefetch_hits": 0, "demand_reads": 32536, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 32536}, "partitioned_c16_k8": {"unique_used": 68688, "cache_hits": 23739, "prefetch_hits": 23625, "demand_reads": 21324, "prefetch_reads": 13241, "prefetch_waste": 85, "total_reads": 34565}, "partitioned_base_c16": {"unique_used": 68688, "cache_hits": 29420, "prefetch_hits": 0, "demand_reads": 39268, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 39268}, "partitioned_c24_k4": {"unique_used": 68688, "cache_hits": 32674, "prefetch_hits": 14313, "demand_reads": 21701, "prefetch_reads": 9356, "prefetch_waste": 70, "total_reads": 31057}, "unified_c24_k4": {"unique_used": 68688, "cache_hits": 38131, "prefetch_hits": 9946, "demand_reads": 20611, "prefetch_reads": 10166, "prefetch_waste": 220, "total_reads": 30777}, "baseline_c28": {"unique_used": 68688, "cache_hits": 39163, "prefetch_hits": 0, "demand_reads": 29525, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 29525}}}], "aggregate_prediction": {"decode_steps": 636, "decode_records": 17172, "used": 274752, "predicted": 137376, "hits": 135071, "recall": 0.49161061611926393, "precision": 0.9832212322385279}, "aggregate_simulations": {"unified_c16_k8": {"unique_used": 274752, "cache_hits": 151909, "prefetch_hits": 44797, "demand_reads": 78046, "prefetch_reads": 45801, "prefetch_waste": 1004, "total_reads": 123847}, "baseline_c24": {"unique_used": 274752, "cache_hits": 157086, "prefetch_hits": 0, "demand_reads": 117666, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 117666}, "partitioned_c16_k8": {"unique_used": 274752, "cache_hits": 104411, "prefetch_hits": 91713, "demand_reads": 78628, "prefetch_reads": 46067, "prefetch_waste": 229, "total_reads": 124695}, "partitioned_base_c16": {"unique_used": 274752, "cache_hits": 129024, "prefetch_hits": 0, "demand_reads": 145728, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 145728}, "partitioned_c24_k4": {"unique_used": 274752, "cache_hits": 142707, "prefetch_hits": 54365, "demand_reads": 77680, "prefetch_reads": 33501, "prefetch_waste": 231, "total_reads": 111181}, "unified_c24_k4": {"unique_used": 274752, "cache_hits": 165206, "prefetch_hits": 35330, "demand_reads": 74216, "prefetch_reads": 35991, "prefetch_waste": 661, "total_reads": 110207}, "baseline_c28": {"unique_used": 274752, "cache_hits": 168891, "prefetch_hits": 0, "demand_reads": 105861, "prefetch_reads": 0, "prefetch_waste": 0, "total_reads": 105861}}, "bytes_per_expert": 1351680};
+
+const BASE = BUDGET.baseline;
+let ui = { mode: 'unified', rn: 1, c: 16 };
+let selectedRow = null;
+
+function fmt(n) { return Number(n).toLocaleString('en-US'); }
+function pct(cur, base) { return ((cur / base - 1) * 100); }
+function signed(v, digits = 1) { return (v > 0 ? '+' : '') + v.toFixed(digits) + '%'; }
+
+function pickRow(mode, rn, c) {
+  const candidates = BUDGET.rows.filter(r => r.mode === mode && r.read_n === rn);
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => Math.abs(a.cache_slots - c) - Math.abs(b.cache_slots - c));
+  return candidates[0];
+}
+
+function modeLabel(mode) { return mode === 'unified' ? '统一窗口' : '分区暂存'; }
+
+function renderStats() {
+  const r = selectedRow;
+  if (!r) return;
+  const dd = pct(r.demand_reads, BASE.demand_reads);
+  const td = pct(r.total_reads, BASE.total_reads);
+  document.getElementById('modeText').textContent = modeLabel(r.mode);
+  document.getElementById('rnText').textContent = r.read_n;
+  document.getElementById('cText').textContent = `c=${r.cache_slots} · K=${r.prefetch_depth}`;
+  document.getElementById('policyText').textContent = `${modeLabel(r.mode)}预取 · read_n=${r.read_n} · c=${r.cache_slots} · K=${r.prefetch_depth} · 总内存 ${r.cache_slots + r.prefetch_depth}`;
+  document.getElementById('demandVal').textContent = fmt(r.demand_reads);
+  document.getElementById('totalVal').textContent = fmt(r.total_reads);
+  document.getElementById('pfVal').textContent = fmt(r.prefetch_reads);
+  document.getElementById('wasteVal').textContent = fmt(r.prefetch_waste);
+  const dEl = document.getElementById('demandDelta');
+  dEl.textContent = `${signed(dd)} vs 基线 ${fmt(BASE.demand_reads)}`;
+  dEl.className = 'd ' + (dd < 0 ? 'delta-good' : 'delta-warn');
+  const tEl = document.getElementById('totalDelta');
+  tEl.textContent = `${signed(td)} vs 基线 ${fmt(BASE.total_reads)}`;
+  tEl.className = 'd ' + (td <= 0 ? 'delta-good' : 'delta-warn');
+  document.getElementById('pfShare').textContent = `${(r.prefetch_reads / r.total_reads * 100).toFixed(1)}% of total_reads`;
+  document.getElementById('demandBarPct').textContent = signed(dd);
+  document.getElementById('totalBarPct').textContent = signed(td);
+  document.getElementById('demandBar').style.width = Math.min(100, r.demand_reads / 137000 * 100) + '%';
+  document.getElementById('totalBar').style.width = Math.min(100, r.total_reads / 137000 * 100) + '%';
+  document.getElementById('rnSlider').value = r.read_n;
+  document.getElementById('cSlider').value = r.cache_slots;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === r.mode));
+  drawScatter();
+}
+
+function setPolicy(mode, rn, c) {
+  const r = pickRow(mode, rn, c);
+  if (!r) return;
+  ui = { mode: r.mode, rn: r.read_n, c: r.cache_slots };
+  selectedRow = r;
+  renderStats();
+}
+
+function drawScatter() {
+  const svg = document.getElementById('scatter');
+  const W = 720, H = 430, L = 64, R = 16, T = 18, B = 52;
+  const xmin = 74000, xmax = 120000, ymin = 103000, ymax = 126000;
+  const x = v => L + (v - xmin) / (xmax - xmin) * (W - L - R);
+  const y = v => H - B - (v - ymin) / (ymax - ymin) * (H - T - B);
+  let s = '';
+  for (let i = 0; i <= 4; i++) {
+    const xv = xmin + (xmax - xmin) * i / 4;
+    const px = x(xv);
+    s += `<line x1="${px}" y1="${T}" x2="${px}" y2="${H - B}" stroke="rgba(255,255,255,.09)" stroke-width="1"/>`;
+    s += `<text x="${px}" y="${H - 27}" fill="#8ea3bd" font-size="11" text-anchor="middle">${fmt(xv)}</text>`;
+    const yv = ymin + (ymax - ymin) * i / 4;
+    const py = y(yv);
+    s += `<line x1="${L}" y1="${py}" x2="${W - R}" y2="${py}" stroke="rgba(255,255,255,.09)" stroke-width="1"/>`;
+    s += `<text x="${L - 9}" y="${py + 4}" fill="#8ea3bd" font-size="11" text-anchor="end">${fmt(yv)}</text>`;
+  }
+  s += `<text x="${(L + W - R) / 2}" y="${H - 6}" fill="#9db0c9" font-size="12" text-anchor="middle">关键路径阻塞读取 demand_reads（越左越好）</text>`;
+  s += `<text x="15" y="${(T + H - B) / 2}" fill="#9db0c9" font-size="12" text-anchor="middle" transform="rotate(-90 15 ${(T + H - B) / 2})">总读取 total_reads（越低越好）</text>`;
+
+  const seen = new Set();
+  const pts = [];
+  for (const r of BUDGET.rows) {
+    const key = `${r.mode}|${r.demand_reads}|${r.total_reads}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pts.push(r);
+  }
+  const rep = new Map(BUDGET.rows.map(r => [`${r.mode}|${r.demand_reads}|${r.total_reads}`, r]));
+  for (const p of pts) s += `<circle cx="${x(p.demand_reads)}" cy="${y(p.total_reads)}" r="4.5" fill="${p.mode === 'unified' ? '#60a5fa' : '#fbbf24'}" fill-opacity="0.72" stroke="rgba(7,17,31,.8)" stroke-width="1"><title>${modeLabel(p.mode)} c=${p.cache_slots} K=${p.prefetch_depth} read_n=${p.read_n}\ndemand=${fmt(p.demand_reads)} · total=${fmt(p.total_reads)}</title></circle>`;
+  // baseline marker
+  s += `<rect x="${x(BASE.demand_reads) - 5}" y="${y(BASE.total_reads) - 5}" width="10" height="10" fill="#fb7185" stroke="#fff" stroke-width="1"><title>基线 c=24 纯缓存\ndemand=${fmt(BASE.demand_reads)} · total=${fmt(BASE.total_reads)}</title></rect>`;
+  // selected marker
+  if (selectedRow) {
+    s += `<circle cx="${x(selectedRow.demand_reads)}" cy="${y(selectedRow.total_reads)}" r="9" fill="none" stroke="#fff" stroke-width="2"/>`;
+    s += `<circle cx="${x(selectedRow.demand_reads)}" cy="${y(selectedRow.total_reads)}" r="3.5" fill="#fff"/>`;
+  }
+  svg.innerHTML = s;
+  svg.querySelectorAll('circle').forEach(el => {
+    if (!el.getAttribute('stroke-width') || el.getAttribute('stroke-width') === '1') {
+      // no-op; clicks handled via data attribute below
+    }
+  });
+  // attach click handlers through order: rebuild with data attributes easier
+  // Use coordinates lookup: attach to circles with title containing c=
+  const circles = Array.from(svg.querySelectorAll('circle'));
+  circles.forEach(circ => {
+    const title = circ.querySelector('title');
+    if (!title) return;
+    const t = title.textContent;
+    const m = t.match(/^(.+?) c=(\d+) K=(\d+) read_n=(\d+)/);
+    if (!m) return;
+    const mode = m[1].startsWith('统一') ? 'unified' : 'partitioned';
+    const c = Number(m[2]), rn = Number(m[4]);
+    circ.style.cursor = 'pointer';
+    circ.addEventListener('click', () => setPolicy(mode, rn, c));
+  });
+}
+
+function fillCalTable() {
+  const tbody = document.querySelector('#calTable tbody');
+  const label = (r) => {
+    const c = r.config;
+    if (!c.prefetch_depth) return `无预取 · c=${c.cache_slots}`;
+    return `${c.unified ? '统一窗口' : '分区暂存'} · c=${c.cache_slots} · K=${c.prefetch_depth}${c.read_n ? ` · read_n=${c.read_n}` : ''}`;
+  };
+  tbody.innerHTML = CAL.rows.map(r => {
+    const diff = r.total_diff_pct;
+    const ok = Math.abs(diff) <= 2.2;
+    return `<tr><td>${label(r)}</td><td>${fmt(r.runtime.miss)}</td><td>${fmt(r.runtime.pfread)}</td><td>${fmt(r.runtime.total)}</td><td>${fmt(r.sim.total)}</td><td>${(diff > 0 ? '+' : '') + diff.toFixed(2)}%</td><td><span class="pill${ok ? '' : ' bad'}">${ok ? '通过' : '超界'}</span></td></tr>`;
+  }).join('');
+}
+
+function fillAllTable() {
+  const tbody = document.querySelector('#allTable tbody');
+  const rows = BUDGET.rows.slice().sort((a, b) => a.mode.localeCompare(b.mode) || a.read_n - b.read_n || a.cache_slots - b.cache_slots);
+  tbody.innerHTML = rows.map(r => `<tr><td>${modeLabel(r.mode)}</td><td>${r.cache_slots}</td><td>${r.prefetch_depth}</td><td>${r.read_n}</td><td>${fmt(r.demand_reads)}</td><td>${fmt(r.prefetch_reads)}</td><td>${fmt(r.prefetch_waste)}</td><td>${fmt(r.total_reads)}</td><td>${(r.demand_delta_pct > 0 ? '+' : '') + r.demand_delta_pct.toFixed(1)}%</td><td>${(r.total_delta_pct > 0 ? '+' : '') + r.total_delta_pct.toFixed(1)}%</td></tr>`).join('');
+}
+
+function fillRealTables() {
+  const sims = REAL.aggregate_simulations;
+  const rows = [
+    ['c=24 纯缓存（基线）', 24, 'baseline_c24', 'baseline_c24'],
+    ['统一窗口 c=16 K=8', 24, 'unified_c16_k8', 'baseline_c24'],
+    ['分区暂存 c=16 K=8', 24, 'partitioned_c16_k8', 'baseline_c24'],
+    ['c=28 纯缓存（基线）', 28, 'baseline_c28', 'baseline_c28'],
+    ['统一窗口 c=24 K=4', 28, 'unified_c24_k4', 'baseline_c28'],
+    ['分区暂存 c=24 K=4', 28, 'partitioned_c24_k4', 'baseline_c28'],
+  ];
+  document.querySelector('#realTable tbody').innerHTML = rows.map(([name, mem, key, baseKey]) => {
+    const r = sims[key], b = sims[baseKey];
+    const dd = pct(r.demand_reads, b.demand_reads), td = pct(r.total_reads, b.total_reads);
+    return `<tr><td>${name}</td><td>${mem}</td><td>${fmt(r.demand_reads)}</td><td>${fmt(r.prefetch_reads)}</td><td>${fmt(r.total_reads)}</td><td>${key === baseKey ? '—' : signed(dd)}</td><td>${key === baseKey ? '—' : signed(td)}</td></tr>`;
+  }).join('');
+
+  const names = { zh_intro: '中文 CANN 入门', py_fib: 'Python 斐波那契', zh_math: '中文算术', en_moe: '英文 mmap/MoE 讲解' };
+  document.querySelector('#traceTable tbody').innerHTML = REAL.traces.map(t => {
+    const fname = t.trace.split('/').pop().replace('.sweep.log', '');
+    const nm = names[fname] || fname;
+    const base = t.sims.baseline_c24, u = t.sims.unified_c16_k8;
+    const dd = pct(u.demand_reads, base.demand_reads);
+    return `<tr><td>${nm}</td><td>${t.decode_steps}</td><td>${t.recall.toFixed(3)}</td><td>${t.precision.toFixed(3)}</td><td>${fmt(base.total_reads)}</td><td>${fmt(u.total_reads)}</td><td>${signed(dd)}</td></tr>`;
+  }).join('');
+}
+
+document.getElementById('modeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b) return;
+  setPolicy(b.dataset.mode, Number(document.getElementById('rnSlider').value), Number(document.getElementById('cSlider').value));
+});
+document.getElementById('rnSlider').addEventListener('input', (e) => {
+  setPolicy(ui.mode, Number(e.target.value), ui.c);
+});
+document.getElementById('cSlider').addEventListener('input', (e) => {
+  setPolicy(ui.mode, ui.rn, Number(e.target.value));
+});
+
+selectedRow = pickRow('unified', 1, 16);
+fillCalTable();
+fillAllTable();
+fillRealTables();
+renderStats();
+</script>
+</body>
+</html>

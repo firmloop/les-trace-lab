@@ -2,9 +2,12 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-firmloop%2Fles--trace--lab-181717?logo=github)](https://github.com/firmloop/les-trace-lab)
 [![ModelScope](https://img.shields.io/badge/ModelScope-技术文章-624aff)](https://modelscope.cn/posts/441972)
+[![ModelScope Studio](https://img.shields.io/badge/ModelScope-在线创空间-22c55e)](https://www.modelscope.cn/studios/firmloop/les-trace-lab)
 
 - GitHub 仓库：https://github.com/firmloop/les-trace-lab
 - 魔搭社区文章（含实验总结与复现入口）：https://modelscope.cn/posts/441972
+- 魔搭创空间（在线交互 Demo：固定 B=24 的 Pareto 探索、校准与 trace 明细）：https://www.modelscope.cn/studios/firmloop/les-trace-lab
+- 魔搭创空间代码镜像仓库：https://www.modelscope.cn/studios/firmloop/les-trace-lab/files
 
 这是为 **魔搭 AI 公开赛 2027 主选课题 7.3「端侧 MoE 专家流式推理软硬协同优化」** 建的可复现代码。当前已完成：
 
@@ -13,7 +16,7 @@
 - 预测质量统计、同容量无预取基线、统一/分区缓存与预取策略对比；
 - **实机计数器校准**：6 组配置 × 79 个 decode 步，离线仿真与运行时 `miss + pfread` 总读取偏差 **≤2.2%**（见下）。
 
-尚未完成端侧实机延迟/带宽对照与公开交付，见文末「边界」。
+已公开 GitHub、魔搭文章与创空间并互链；端侧实机延迟/带宽对照与最终赛题提交尚未完成，见文末「边界」。
 
 ## 已实现并实测
 
@@ -202,10 +205,10 @@ unified c=2 K=2: unique_used=48, demand_reads=12, cache_hits=35,
 - 已按 GGUF 元数据核对 `bytes_per_expert = 1,351,680 B`；尚未对文件做哈希写入文档。
 - 实机运行仍只是 trace 采集和计数校准（4 线程 CPU 约 5.8–6.8 token/s，`--moe-slot-bank 32` 共享 bank）；已在 6 组配置 × 79 步上把 `miss + pfread` 对齐到 ≤2.2%，但还没做端侧延迟/带宽实测，也没验证更多提示和更长序列。
 - 校准 trace 只有同一提示的 79 个 decode 步、n=80 短跑；`hit` 字段的分项（缓存命中 vs 预取命中）运行时未单独拆分，当前按合计对比。
-- 已发布公开 GitHub 仓库与魔搭社区文章并互相挂链；尚未制作在线创空间 Demo、视频或最终赛题提交记录。
+- 已发布公开 GitHub 仓库、魔搭社区文章与在线创空间 Demo并互相挂链；尚未制作视频或最终赛题提交记录。
 
 ## 下一步
 
 1. 在更多提示、更长生成（n=160/320）和多个 n 值上复验统一/分区计数对齐；补充 `B=16/20/28/32` 的预算扫描、按层自适应配额与 read_n 自适应策略。
 2. 做端侧实机对照（内存占用、端到端延迟、读取字节/带宽）并记录设备与存储条件；把结果写入魔搭社区文章与 GitHub 仓库，互相挂链。
-3. 整理最终交付物：有效代码、测试、数据/模型出处、复现脚本、实验结果与 README，并发布公开 GitHub 仓与魔搭社区项目。
+3. 整理最终交付物：有效代码、测试、数据/模型出处、复现脚本、实验结果与 README，并完成赛题最终提交。
